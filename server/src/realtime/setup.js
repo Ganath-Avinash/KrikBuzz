@@ -9,7 +9,8 @@ export function setupRealtime(server, { pool, simulator, groq, bus = new InProce
   const hub = new Hub({ pool, bus });
   simulator.onBall((dto) => hub.publish(dto.matchId, dto));
   // AI commentary: fire-and-forget after the ball is already on the wire, so it can never delay the feed.
-  const commentary = createCommentary({ pool, groq, publish: (id, m) => hub.publish(id, m) });
+  const commentary = createCommentary({ pool, groq, publish: (id, m) => hub.publish(id, m),
+    isWatched: () => hub.connectionCount > 0 }); // no LLM calls while nobody is watching
   simulator.onBall((dto, row) => commentary.enqueue(dto, row));
 
   // After each stored ball: if it closed an over, score predictions and push the new standings.

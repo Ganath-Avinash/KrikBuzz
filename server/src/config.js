@@ -16,9 +16,10 @@ export function loadConfig(overrides = {}) {
     adminPassword: env.ADMIN_PASSWORD || '',
     seedDemoFan: env.SEED_DEMO_FAN === 'true',
     ballMs: Number(env.SIM_BALL_MS || 3000),
-    corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+    corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
     groqApiKey: env.GROQ_API_KEY || '',
-    groqModel: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    groqModel: env.GROQ_MODEL || 'openai/gpt-oss-120b',
+    groqCommentaryModel: env.GROQ_COMMENTARY_MODEL || 'openai/gpt-oss-20b',
     ...overrides,
   };
   if (env.NODE_ENV === 'production' && cfg.jwtSecret === 'dev-only-secret-change-me') {
