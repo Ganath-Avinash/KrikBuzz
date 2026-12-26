@@ -9,7 +9,7 @@ What was checked, what is enforced, and what is knowingly left open.
 | Passwords | scrypt with a random 16-byte salt, constant-time compare. Never returned by any endpoint. |
 | Tokens | HS256 only (algorithm pinned, so `alg: none` and HS512 tokens are refused). 7-day expiry. |
 | Roles | Never read from the token. Loaded from the database on every request, so signup cannot choose a role and a forged `role: admin` claim is just a fan. |
-| Brute force | Only failed log-ins count: 10 per account+IP and 60 per IP per 15 minutes, then `429` with `Retry-After`. Sign-ups: 300 per IP per hour. |
+| Brute force | Only failed log-ins count: 10 per account+IP, 30 per account across all addresses and 60 per IP per 15 minutes (the IP is `CF-Connecting-IP`, since Render sits behind Cloudflare), then `429` with `Retry-After`. Sign-ups: 300 per IP per hour. |
 | Admin endpoint | `POST /api/matches/:id/simulate` needs the admin role, is limited to 10 calls a minute per admin and 30 balls a call. |
 | SQL | Every query is parameterised. |
 | Input | 10 KB body cap (`413`), type checks on every field, cursors (`since`, `after`) capped so they cannot overflow a column, NUL bytes rejected. Any Postgres data error is a `400`, not a `500`. |

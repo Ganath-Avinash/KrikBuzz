@@ -90,3 +90,15 @@ test('malformed bodies never crash a route', async () => {
   const big = await fetch(`${t.base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co', password: 'x'.repeat(20_000) }) });
   assert.equal(big.status, 413);
 });
+
+test('limits key on CF-Connecting-IP when present (Render sits behind Cloudflare)', async () => {
+  await t.api('POST', '/api/auth/signup', { body: { email: 'cf@test.dev', password: 'password123', name: 'CF' } });
+  const login = (ip, password) => fetch(`${t.base}/api/auth/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    body: JSON.stringify({ email: 'cf@test.dev', password }),
+  }).then((r) => r.status);
+  for (let i = 0; i < 10; i++) assert.equal(await login('203.0.113.7', `bad${i}`), 401);
+  assert.equal(await login('203.0.113.7', 'bad-again'), 429);
+  assert.equal(await login('203.0.113.8', 'password123'), 200); // another visitor is unaffected
+  assert.equal(await login('not-an-ip', 'password123'), 200); // junk header falls back to req.ip
+});
