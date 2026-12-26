@@ -1,13 +1,15 @@
 // A bank of AI-written commentary lines, one set per kind of delivery. Free LLM quotas cannot cover
 // a fresh call for every ball, so the LLM writes lines with placeholders once and we fill in the names.
 export const KINDS = {
-  dot: 'no run was scored', run1: 'the batters ran one run', run2: 'the batters ran two runs', run3: 'the batters ran three runs',
-  four: 'the batter hit a boundary four', six: 'the batter hit a six', wd: 'the ball was called a wide', nb: 'the ball was called a no-ball',
+  dot: 'no run was scored and the batter is not out', run1: 'the batters ran one run', run2: 'the batters ran two runs', run3: 'the batters ran three runs',
+  four: 'the batter hit a boundary four', six: 'the batter hit a six', wd: 'the umpire called a wide, so the batting side gets an extra run', nb: 'the umpire called a no-ball, so the batting side gets an extra run and the batter did not score off the bat',
   b: 'the batters ran byes', lb: 'the batters ran leg byes',
   'w-bowled': '{dismissed} was out bowled', 'w-caught': '{dismissed} was out caught', 'w-lbw': '{dismissed} was out lbw',
   'w-run out': '{dismissed} was run out (do not credit the bowler)', 'w-stumped': '{dismissed} was out stumped',
 };
-const MIN_LINES = 6;
+const MIN_LINES = 4;
+
+const WICKETS = Object.keys(KINDS).filter((k) => k.startsWith('w-'));
 
 export function kindOf(b) {
   if (b.wicket) return `w-${b.wicketKind}`;
@@ -19,12 +21,16 @@ export function kindOf(b) {
 const OUTCOME_WORDS = [
   [/\b(four|fours|boundary)\b/i, ['four']], [/\b(six|sixes|maximum)\b/i, ['six']],
   [/\bwides?\b/i, ['wd']], [/\bno[- ]ball\b/i, ['nb']], [/\bleg[- ]byes?\b/i, ['lb']], [/\bbyes?\b/i, ['b', 'lb']],
-  [/\b(out|wicket|dismissed|gone|departs?)\b/i, Object.keys(KINDS).filter((k) => k.startsWith('w-'))],
+  [/\b(out|wicket|dismissed|gone|departs?)\b/i, WICKETS],
   [/\b(one|single)\b/i, ['run1']], [/\b(two|brace|couple)\b/i, ['run2']], [/\b(three|triple)\b/i, ['run3']],
+  [/\b(no runs?|scoreless|runless|nothing off|dot)\b/i, ['dot']],
+  [/\b(miss(es|ed)?|beaten|beats|untouched)\b/i, ['dot', 'wd', 'b', ...WICKETS]],
+  [/\b(run rate|crowd|stumps? flying)\b/i, []],
   [/\b(five|seven|eight|nine|ten|fifty|century|hundred|hat-trick|record|partnership|over|innings|target|match)\b/i, []],
 ];
 
 export function isUsableLine(kind, line) {
+  if (typeof line === 'string') line = line.replace(/[\u2010-\u2015]/g, '-'); // models like typographic hyphens, which dodge the word checks
   if (typeof line !== 'string' || line.length < 10 || line.length > 130 || /[\d\n#@]|https?:/.test(line)) return false;
   const allowed = kind.startsWith('w-') ? ['{dismissed}', '{bowler}'] : ['{batter}', '{bowler}'];
   const used = line.match(/\{[^}]*\}/g) || [];
@@ -35,11 +41,19 @@ export function isUsableLine(kind, line) {
   return OUTCOME_WORDS.every(([re, kinds]) => kinds.includes(kind) || !re.test(text));
 }
 
-const SYSTEM = `You write cricket radio commentary. Write 12 varied one-line comments, max 16 words each, for ANY delivery with the outcome given.
-Use only the placeholders given, in place of player names, and at least one in every line. State nothing except the outcome: no digits, no scores, no overs, no fielders, no shot direction, no statistics, no other names.
+const SYSTEM = `You are an experienced cricket commentator writing for a live text feed. Write 14 varied lines, 6 to 16 words each, for ANY delivery with the outcome given.
+Each line is one or two complete, natural sentences in the present tense, the way a real commentator talks, with normal grammar and end punctuation. Make the outcome clear in every line.
+Good, for one run: "{batter} works it away and strolls through for a single." Bad: "{batter} connects, and a run is logged."
+Use only the placeholders given, in place of player names, and at least one in every line. State nothing except the outcome: no digits, no scores, no overs, no fielders, no shot direction, no statistics, no crowd, no other names.
 Reply ONLY with JSON: {"lines":["..."]}.`;
 
-export function createLineBank({ pool, groq, gapMs = 10_000 }) {
+const REVIEW = `You are a strict cricket editor. You get the outcome of a delivery and numbered commentary lines written for it.
+Keep a line only if it is true for EVERY delivery with that outcome, does not contradict it, makes the outcome clear, and reads as natural, fluent cricket English. Reject anything awkward or doubtful.
+Reply ONLY with JSON: {"keep":[line numbers]}.`;
+
+const parse = (raw, key) => { try { const v = JSON.parse(raw)?.[key]; return Array.isArray(v) ? v : []; } catch { return []; } };
+
+export function createLineBank({ pool, groq, gapMs = 15_000 }) {
   const lines = new Map();
   let timer = null;
   let stopped = false;
@@ -52,24 +66,25 @@ export function createLineBank({ pool, groq, gapMs = 10_000 }) {
 
   async function fill(kind) {
     const placeholders = kind === 'w-run out' ? ['{dismissed}'] : kind.startsWith('w-') ? ['{dismissed}', '{bowler}'] : ['{batter}', '{bowler}'];
-    const raw = await groq.complete({ system: SYSTEM, user: JSON.stringify({ outcome: KINDS[kind], placeholders }), json: true, maxTokens: 700, temperature: 0.9, timeoutMs: 15_000 });
-    let out;
-    try { out = JSON.parse(raw).lines; } catch { return; }
-    if (!Array.isArray(out)) return;
+    const raw = await groq.complete({ system: SYSTEM, user: JSON.stringify({ outcome: KINDS[kind], placeholders }), json: true, maxTokens: 700, temperature: 0.7, timeoutMs: 15_000 });
     const have = lines.get(kind) ?? [];
-    for (const l of out) {
-      if (!isUsableLine(kind, l) || have.includes(l)) continue;
+    const drafts = [...new Set(parse(raw, 'lines').map((l) => (typeof l === 'string' ? l.trim() : l)))].filter((l) => isUsableLine(kind, l) && !have.includes(l));
+    if (!drafts.length) return;
+    // Word rules cannot catch every contradiction, so a second call reviews the drafts. No review, no lines.
+    const verdict = await groq.complete({ system: REVIEW, user: JSON.stringify({ outcome: KINDS[kind], lines: Object.fromEntries(drafts.map((l, i) => [i + 1, l])) }), json: true, maxTokens: 200, temperature: 0, timeoutMs: 15_000 });
+    const keep = new Set(parse(verdict, 'keep').map(Number));
+    for (const l of drafts.filter((_, i) => keep.has(i + 1))) {
       await pool.query('INSERT INTO commentary_lines(kind,text) VALUES ($1,$2) ON CONFLICT DO NOTHING', [kind, l]);
       have.push(l);
     }
     lines.set(kind, have);
   }
 
-  // One kind at a time, spaced out for per-minute limits, at most 3 rounds so a bad reply cannot loop.
+  // One kind at a time, spaced out for per-minute limits, at most 2 rounds so a bad reply cannot loop.
   async function start() {
     await load();
     if (!groq?.enabled) return;
-    const todo = [1, 2, 3].flatMap(() => Object.keys(KINDS));
+    const todo = [1, 2].flatMap(() => Object.keys(KINDS));
     const next = async () => {
       let kind;
       do { kind = todo.shift(); } while (kind && (lines.get(kind)?.length ?? 0) >= MIN_LINES);
@@ -81,6 +96,7 @@ export function createLineBank({ pool, groq, gapMs = 10_000 }) {
   }
 
   function lineFor(b) {
+    if (b.extraType === 'nb' && b.runs) return null; // the template says how many runs came off the bat
     const l = lines.get(kindOf(b));
     if (!l?.length) return null;
     return l[b.seq % l.length].replaceAll('{batter}', b.batter).replaceAll('{bowler}', b.bowler).replaceAll('{dismissed}', b.dismissed ?? b.batter);

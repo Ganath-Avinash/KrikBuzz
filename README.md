@@ -101,7 +101,7 @@ Groq's free plan has low per-minute and per-day request limits. The simulator bo
 | Use | Prompt input | Guardrail |
 |---|---|---|
 | Ball commentary | only the ball's own fields as JSON | one line, ≤160 chars, no digit or full name that is not in the ball data, else a template line; generated after the ball is broadcast |
-| Commentary line bank | the kind of delivery only | lines with digits, unknown placeholders, names or a contradicting outcome are rejected; names are filled in by code from the ball |
+| Commentary line bank | the kind of delivery only | lines with digits, unknown placeholders, names or a contradicting outcome are rejected; a second AI call then reviews each line; names are filled in by code from the ball |
 | Moderation | the chat text as untrusted JSON data | local blocklist always runs first; LLM verdict `allow`/`block`; if the LLM fails the blocklist decides |
 | Ask the match (classify) | question only, fixed list of intents | used only when the rule router has no match; unknown -> refusal |
 | Ask the match (phrase) | question + a draft answer built from database facts | output rejected if it contains any number not in the draft |
