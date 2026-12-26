@@ -19,7 +19,7 @@ export default function Admin({ live, auth }) {
   if (!user) return null;
   if (user.role !== 'admin') return (
     <section className="wrap sec narrow">
-      <p className="kicker">403</p><h1 id="page-h">Admins only</h1>
+      <h1 id="page-h">Admins only</h1>
       <p className="lead">Your account is a fan account, so the simulate control is not available.</p>
       <Link to="/match" className="btn primary">Back to the match centre</Link>
     </section>
@@ -36,7 +36,6 @@ export default function Admin({ live, auth }) {
   const { state } = live;
   return (
     <div className="wrap sec">
-      <p className="kicker">Admin</p>
       <h1 id="page-h">Match control</h1>
       <dl className="kpis">
         <div className="kpi"><dt>API</dt><dd className={health === 'ok' ? 'win' : ''}>{health === 'ok' ? 'Healthy' : health === 'checking' ? '…' : 'Down'}</dd></div>

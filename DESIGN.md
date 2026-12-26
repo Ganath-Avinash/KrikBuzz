@@ -1,43 +1,42 @@
 # Krikbuzz Live design system
 
-Direction: **floodlit night match**. Fans open this on a phone, often after dark, in short glances between deliveries. So: one dark theme, big tabular numerals like a broadcast scorebug, one hot colour (ball red) for actions, and everything else in a quiet green-black neutral scale. No dark mode toggle: the product is a night-time second screen.
+Direction: **quiet scorecard**. A calm, minimal match centre that works on a phone first and gives way to the score. Neutral surfaces, one green accent, hairline dividers instead of boxes, and cricket meaning (four, six, wicket) as the only other colour. Light and dark themes, switched by the toggle in the top bar; the first visit follows the system setting and the choice is remembered.
 
-The direction was chosen from the problem statement (mobile-first, live, millions on one screen) and from general knowledge of scorebug and live-score UIs. It was not derived from a UXKIN search (the connector was unavailable).
+Round 2 tried a neon green-on-black look after a reference mockup. It was dropped: it reads as a template, and the mockup's content (fan counts, latency claims, teams, OTP sign-in) has no data behind it in this app.
 
 ## Colour (roles)
-| Token | Value | Role |
-|---|---|---|
-| `--bg` | `#07110d` | page background |
-| `--surface` | `#0e1d16` | cards |
-| `--surface-2` | `#15281f` | raised / hover / inputs |
-| `--line` | `#2a4034` | borders, dividers |
-| `--text` | `#f3f1ea` | body and headings (chalk) |
-| `--muted` | `#a3b8ac` | secondary text (7.6:1 on surface) |
-| `--red` | `#d62839` | primary buttons (white text, 5.2:1) |
-| `--red-hot` | `#ff6b76` | red used as text/icons on dark |
-| `--green` | `#3ddc84` | live, success, correct prediction |
-| `--amber` | `#ffc247` | sixes, rank highlights, warnings |
-| `--blue` | `#5aa9ff` | fours, links-in-feed |
+| Token | Dark | Light | Role |
+|---|---|---|---|
+| `--bg` | `#0a0f0d` | `#f6f7f6` | page |
+| `--surface` | `#111815` | `#ffffff` | cards, inputs |
+| `--surface-2` | `#19221e` | `#eef1ef` | selected, hover, banners |
+| `--line` | `#24312c` | `#dbe2de` | hairlines |
+| `--text` | `#edf1ef` | `#0e1713` | body, headings |
+| `--muted` | `#98a9a1` | `#51625a` | secondary text (>= 4.5:1 on bg and surface) |
+| `--accent` | `#3ddc97` | `#0a7a4f` | primary button, selection, live |
+| `--accent-ink` | `#04150d` | `#ffffff` | text on accent |
+| `--wicket` | `#e5384c` | `#d12c41` | wickets, errors (white text on it) |
+| `--amber` | `#ffc247` | `#8f5700` | sixes, warnings, chase line |
+| `--blue` | `#5ab8f0` | `#0a64a8` | fours, focus ring |
 
-One primary (red), one accent role per outcome (green ok, amber six, blue four, red wicket). Cricket meaning drives colour, never decoration.
+Rules: accent is for one primary action per view and the live status. Outcome colours only ever mean cricket outcomes.
 
 ## Typography
-- Display and numerals: **Barlow Condensed** 600/700/800, uppercase for labels, tabular figures for scores.
-- Body and UI: **Inter Variable**.
-- Scale (px): 12 / 14 / 16 / 18 / 24 / 36 / 56 / 96 (score). Body 16 minimum, line height 1.5, text columns capped near 62ch.
-- Fonts are bundled with the app (`@fontsource`), no third-party request at runtime.
+- **Inter Variable** for everything: headings 700-800 with -0.02 to -0.035em tracking, sentence case. No all-caps labels.
+- **Barlow Condensed** only for score digits, ball chips and over numbers, so numbers read like a scoreboard. Always tabular figures.
+- Scale (px): 13 / 14 / 16 / 18 / 22 / 32 / 48-72 (hero) / 84-128 (score). Body 16, lines under 60ch.
+- Fonts are bundled (`@fontsource`); no third-party request at runtime.
 
 ## Spacing, shape, depth
-- 4px base: 4 8 12 16 24 32 48 64 96. Section spacing 64 mobile / 96 desktop. Content width 1160.
-- Radius: 8 (inputs, chips), 14 (cards), 999 (pills).
-- Depth by border and surface step, not shadow. One glow: the live dot.
+4px base (4 8 12 16 24 32 48 64). Radius 8 (inputs), 12 (cards), full (pills, chips). No shadows or glows: depth comes from surface steps and 1px lines.
 
 ## Components
-- Buttons: primary (red), secondary (outline), quiet (text). 44px minimum hit area. Visible 3px amber focus ring on every interactive element.
-- Inputs: 48px high, label above, error text below with `aria-describedby`.
-- Ball chip: round, colour by outcome (dot muted, 4 blue, 6 amber, wicket red, extras outlined).
-- Scorebug: team, giant `runs/wickets`, overs, run rate, target.
-- Nav: top bar with route links; on the match centre, a bottom tab bar on phones and a side column on desktop.
+- Buttons: primary (accent fill), secondary (outline), quiet (text). 44px minimum height, visible 3px blue focus ring.
+- Tabs: underlined text, scroll horizontally on phones, sticky under the top bar.
+- Ball chip: 34px circle; dot muted, four blue outline, six amber outline, wicket red fill, extras dashed.
+- Feed row: over.ball, bowler to batter, commentary, chip. Four, six and wicket rows get a larger chip and a coloured word.
+- Banners: catch-up after reconnect (accent border), connection lost (amber border).
+- Navigation: top bar (logo, theme toggle, auth) plus a bottom bar on phones (Home, Live, Predictions, Log in or Admin).
 
 ## Imagery
-No stock photos. The product itself (live scorebug, ball chips) is the imagery. Icons are inline SVG, one stroke weight.
+None. The live scorebug is the hero. Icons are inline SVG, one 1.8px stroke.
