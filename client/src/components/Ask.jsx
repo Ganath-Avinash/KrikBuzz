@@ -28,7 +28,7 @@ export default function Ask() {
         <input id="ask-in" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="e.g. Who is the top scorer?" autoComplete="off" />
         <button className="btn primary" disabled={busy || !q.trim()}>{busy ? 'Asking…' : 'Ask'}</button>
       </form>
-      <div className="examples">{EXAMPLES.map((x) => <button key={x} type="button" className="btn small" onClick={() => ask(x)} disabled={busy}>{x}</button>)}</div>
+      <div className="examples">{EXAMPLES.map((x) => <button key={x} type="button" className="btn sm" onClick={() => ask(x)} disabled={busy}>{x}</button>)}</div>
       {error && <p role="alert" className="error">{error}</p>}
       <ul className="plain answers" aria-live="polite">
         {items.map((it, i) => <li key={i}><p className="q">{it.q}</p><p className="a">{it.a}</p></li>)}
