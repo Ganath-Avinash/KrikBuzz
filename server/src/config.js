@@ -1,4 +1,10 @@
 // Central env parsing. Everything else imports from here, never process.env directly.
+// Load server/.env when present (real environment variables win, so Render's settings are never overridden).
+try {
+  process.loadEnvFile(new URL('../.env', import.meta.url));
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e;
+}
 const env = process.env;
 
 export function loadConfig(overrides = {}) {

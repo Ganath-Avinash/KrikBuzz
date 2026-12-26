@@ -33,7 +33,7 @@ These are demo-only accounts seeded at boot from env (`ADMIN_EMAIL`, `ADMIN_PASS
 
 ## Run it locally
 
-Requirements: Node 20+ and Postgres 14+ (`docker compose up -d` starts one).
+Requirements: Node 20.12+ and Postgres 14+ (`docker compose up -d` starts one).
 
 ```bash
 git clone https://github.com/Ganath-Avinash/KrikBuzz.git && cd KrikBuzz
