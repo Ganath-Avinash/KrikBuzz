@@ -7,11 +7,13 @@ import { initial, reducer } from './reducer.js';
 export function useLive() {
   const [state, dispatch] = useReducer(reducer, initial);
   const lastSeq = useRef(0);
-  lastSeq.current = state.lastSeq;
+  lastSeq.current = Math.max(lastSeq.current, state.lastSeq);
 
   const load = async () => {
     try {
       const data = await api(`/api/matches/${MATCH_ID}`);
+      // Set now, not on the next render: the socket opens right after this and must not ask for seq 0.
+      lastSeq.current = Math.max(lastSeq.current, data.match.lastSeq);
       dispatch({ type: 'snapshot', data });
       api(`/api/matches/${MATCH_ID}/leaderboard`).then((r) => dispatch({ type: 'leaderboard', leaderboard: r.leaderboard })).catch(() => {});
       api(`/api/matches/${MATCH_ID}/chat`).then((r) => dispatch({ type: 'chat_history', messages: r.messages })).catch(() => {});
