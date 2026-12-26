@@ -40,7 +40,9 @@ export function createApp(ctx) {
   app.use('/api/matches', chatRoutes({ ...ctx, auth, limiter, moderate: createModerator({ groq }) }));
 
   // Kept as a tiny role-check probe used by the contract tests.
-  app.get('/api/admin/ping', ...auth.requireRole('admin'), (_req, res) => res.json({ ok: true }));
+  app.get('/api/admin/ping', ...auth.requireRole('admin'), (req, res) => res.json({ ok: true,
+    // How this request reached us, so the proxy chain can be checked from a deployed instance (admin only).
+    client: { ip: req.ip, cf: req.headers['cf-connecting-ip'] ?? null, xff: req.headers['x-forwarded-for'] ?? null } }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use(errorHandler);
