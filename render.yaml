@@ -1,0 +1,35 @@
+# Render Blueprint: API + WebSocket + Postgres. Dashboard -> New -> Blueprint -> pick this repo.
+databases:
+  - name: krikbuzz-db
+    plan: free
+    databaseName: krikbuzz
+    user: krik
+
+services:
+  - type: web
+    name: krikbuzz-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DATABASE_URL
+        fromDatabase: { name: krikbuzz-db, property: connectionString }
+      - key: JWT_SECRET
+        generateValue: true
+      # Demo/test logins for reviewers (documented in README). Change them if you like.
+      - key: ADMIN_EMAIL
+        value: admin@krikbuzz.test
+      - key: ADMIN_PASSWORD
+        value: KrikAdmin123
+      - key: SEED_DEMO_FAN
+        value: "true"
+      # Set these two in the Render dashboard (never commit them):
+      - key: CORS_ORIGINS        # your Vercel URL, e.g. https://krikbuzz.vercel.app
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

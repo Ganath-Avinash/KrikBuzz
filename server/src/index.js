@@ -2,7 +2,7 @@ import http from 'node:http';
 import { loadConfig } from './config.js';
 import { createPool } from './db/pool.js';
 import { migrate } from './db/migrate.js';
-import { seedAdmin } from './auth/routes.js';
+import { seedAdmin, seedDemoFan } from './auth/routes.js';
 import { createApp } from './app.js';
 import { setupRealtime } from './realtime/setup.js';
 import { InProcessBus } from './realtime/bus.js';
@@ -14,6 +14,7 @@ const config = loadConfig();
 const pool = createPool(config.databaseUrl);
 await migrate(pool);
 await seedAdmin(pool, config);
+await seedDemoFan(pool, config);
 await seedDemoMatch(pool);
 
 const simulator = new Simulator({ pool, ballMs: config.ballMs });

@@ -51,3 +51,12 @@ export async function seedAdmin(pool, config) {
     `INSERT INTO users(email,name,password_hash,role) VALUES ($1,'Admin',$2,'admin')
      ON CONFLICT (email) DO UPDATE SET role='admin'`, [config.adminEmail, hash]);
 }
+
+// Demo/test fan so reviewers can log in without signing up. Only when SEED_DEMO_FAN=true.
+export async function seedDemoFan(pool, config) {
+  if (!config.seedDemoFan) return;
+  const hash = await hashPassword('FanPass123');
+  await pool.query(
+    `INSERT INTO users(email,name,password_hash,role) VALUES ('fan@krikbuzz.test','Demo Fan',$1,'fan')
+     ON CONFLICT (email) DO NOTHING`, [hash]);
+}

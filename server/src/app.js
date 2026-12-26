@@ -20,6 +20,7 @@ export function createApp(ctx) {
   setInterval(() => limiter.sweep(), 60_000).unref();
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1); // behind Render's proxy: req.ip is the real client
   app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : true }));
   app.use(express.json({ limit: '10kb' }));
 
