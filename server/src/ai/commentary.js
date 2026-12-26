@@ -48,13 +48,15 @@ const SYSTEM = `You are a cricket radio commentator. Write exactly ONE line (max
 Use ONLY facts from the JSON. Do not add any number, player, team, record or statistic that is not in the JSON. No emojis, no hashtags, no questions, no predictions. Output only the line.`;
 
 // Generates + stores + publishes commentary for a ball, off the hot path.
-export function createCommentary({ pool, groq, publish, concurrency = 2, isWatched = () => true }) {
+export function createCommentary({ pool, groq, publish, concurrency = 2, isWatched = () => true, bank = null, mode = 'live' }) {
   let inflight = 0;
 
   async function generate(ball, rowId) {
     let text = null;
     let source = 'template';
-    if (groq?.enabled && isWatched() && inflight < concurrency) {
+    // 'live': fresh LLM line for every ball. 'bank': fresh lines for wickets and sixes, AI-written bank for the rest.
+    const fresh = mode === 'live' || ball.wicket || ball.runs === 6;
+    if (fresh && groq?.enabled && isWatched() && inflight < concurrency) {
       inflight += 1;
       try {
         const out = await groq.complete({ system: SYSTEM, user: JSON.stringify(ballFacts(ball)), maxTokens: 60, temperature: 0.7, timeoutMs: 2500 });
@@ -62,6 +64,7 @@ export function createCommentary({ pool, groq, publish, concurrency = 2, isWatch
         if (isGrounded(line, ball)) { text = line; source = 'ai'; }
       } finally { inflight -= 1; }
     }
+    if (!text) { text = bank?.lineFor(ball) ?? null; if (text) source = 'ai-bank'; }
     if (!text) text = templateCommentary(ball);
     const ins = await pool.query(
       `INSERT INTO commentary(ball_id,text,source) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [rowId, text, source]);

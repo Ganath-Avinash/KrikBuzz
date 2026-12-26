@@ -19,6 +19,7 @@ export function loadConfig(overrides = {}) {
     corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
     groqApiKey: env.GROQ_API_KEY || '',
     groqModel: env.GROQ_MODEL || 'openai/gpt-oss-120b',
+    commentaryMode: env.COMMENTARY_MODE === 'live' ? 'live' : 'bank',
     groqCommentaryModel: env.GROQ_COMMENTARY_MODEL || 'openai/gpt-oss-20b',
     ...overrides,
   };

@@ -43,7 +43,8 @@ flowchart LR
 | `users` | `email` (unique), `name`, `password_hash` (scrypt), `role` (`fan`/`admin`) |
 | `matches` | `id` (`demo`), teams, `total_overs`, `status`, `cycle` (the demo replays forever; `seq` keeps growing across cycles) |
 | `balls` | `UNIQUE(match_id, seq)`; `innings`, `over` (0-based), `ball_in_over`, `batter`, `bowler`, `runs_bat`, `extras`, `extra_type`, `is_legal`, `wicket*`, `innings_end`, **innings totals after the ball** (`inn_runs/inn_wickets/inn_legal`), `target` |
-| `commentary` | one line per ball (`source` = `ai` or `template`), filled asynchronously |
+| `commentary` | one line per ball (`source` = `ai`, `ai-bank` or `template`), filled asynchronously |
+| `commentary_lines` | AI-written lines per kind of delivery, with name placeholders, reused to stay inside free LLM limits |
 | `predictions` | `UNIQUE(user_id, match_id, cycle, innings, over)` (one per fan per over), `bucket`, `points` (NULL until scored) |
 | `over_results` | marker that an over was scored (makes scoring idempotent) |
 | `chat_messages`, `moderation_log` | stored chat; audit trail of every moderation verdict |
