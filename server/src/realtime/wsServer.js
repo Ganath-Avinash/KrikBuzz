@@ -1,4 +1,5 @@
 import { WebSocketServer } from 'ws';
+import { MAX_SEQ } from '../util/validate.js';
 
 const HEARTBEAT_MS = 25_000;
 
@@ -35,7 +36,7 @@ function onConnection(ws, url, hub) {
   const sinceRaw = url.searchParams.get('since');
   const since = sinceRaw === null || sinceRaw === '' ? null : Number(sinceRaw);
   if (!matchId) return ws.close(4400, 'matchId required');
-  if (since !== null && (!Number.isInteger(since) || since < 0)) return ws.close(4400, 'bad since');
+  if (since !== null && (!Number.isInteger(since) || since < 0 || since > MAX_SEQ)) return ws.close(4400, 'bad since');
 
   hub.attach(ws, matchId, since).catch((e) => { console.error(e); ws.close(1011); });
 }

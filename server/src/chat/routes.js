@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { HttpError, wrap } from '../util/errors.js';
 import { getMatch } from '../matches/repo.js';
 import { matchChannel } from '../realtime/bus.js';
+import { parseSeq } from '../util/validate.js';
 
 const MAX_LEN = 280;
 
@@ -13,12 +14,12 @@ export function chatRoutes({ pool, auth, bus, limiter, moderate }) {
 
   r.get('/:id/chat', wrap(async (req, res) => {
     await needMatch(req.params.id);
-    const after = Number(req.query.after ?? 0);
+    const after = parseSeq(req.query.after, 'after');
     const rows = (await pool.query(
       `SELECT * FROM (
          SELECT c.*, u.name FROM chat_messages c JOIN users u ON u.id=c.user_id
           WHERE c.match_id=$1 AND c.id > $2 ORDER BY c.id DESC LIMIT 50) t ORDER BY id ASC`,
-      [req.params.id, Number.isFinite(after) ? after : 0])).rows;
+      [req.params.id, after])).rows;
     res.json({ messages: rows.map(toDTO) });
   }));
 

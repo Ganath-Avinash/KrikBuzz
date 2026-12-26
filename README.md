@@ -17,6 +17,8 @@ A ball simulator drives an always-live demo match with id `demo`: one ball every
 
 These are demo-only accounts seeded at boot from env (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SEED_DEMO_FAN`). Anyone can also sign up (always as `fan`; roles are enforced on the server and read from the database on every request).
 
+Security controls, and what is deliberately left open, are listed in [SECURITY.md](SECURITY.md).
+
 ## Feature status
 
 | Req | Feature | Status |

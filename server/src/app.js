@@ -10,6 +10,7 @@ import { createModerator } from './chat/moderation.js';
 import { createGroq } from './ai/groq.js';
 import { askRoutes } from './ai/routes.js';
 import { errorHandler } from './util/errors.js';
+import { rejectNullBytes } from './util/validate.js';
 
 // Builds the Express app. Takes its dependencies as arguments so tests can inject a test DB.
 export function createApp(ctx) {
@@ -22,7 +23,13 @@ export function createApp(ctx) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // behind Render's proxy: req.ip is the real client
   app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : true }));
+  app.use((_req, res, next) => { // cheap hardening headers; this API only serves JSON
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'", 'Cache-Control': 'no-store' });
+    next();
+  });
   app.use(express.json({ limit: '10kb' }));
+  app.use(rejectNullBytes);
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRoutes({ ...ctx, auth }));

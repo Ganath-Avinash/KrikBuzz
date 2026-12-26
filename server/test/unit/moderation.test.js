@@ -24,3 +24,10 @@ test('LLM verdict is used when the blocklist passes; LLM failure falls back to a
   const allowLLM = { enabled: true, complete: async () => '{"verdict":"allow"}' };
   assert.equal((await createModerator({ groq: allowLLM })('you idiot')).allowed, false);
 });
+
+test('blocks masked and invisible-character obfuscation', () => {
+  for (const t of ['f**k you', 'sh*t umpire', 'what a b*tch', 'fu\u200bck this', 'you are stupid', 'f\u00adu\u200dc\u2060k']) {
+    assert.equal(localCheck(t)?.allowed, false, t);
+  }
+  for (const t of ['nice ** six', 'good shot **', 'shut up and watch', '5*5 tonight']) assert.equal(localCheck(t), null, t);
+});
