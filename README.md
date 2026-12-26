@@ -2,8 +2,8 @@
 
 A real-time cricket match centre: live scoreboard, ball-by-ball feed with AI commentary, over-by-over predictions with a live leaderboard, fan chat with AI moderation, and "Ask the match".
 
-- **Live app:** _add the Vercel URL here after deploying_ (works in an incognito window, no login needed to watch)
-- **API / WebSocket:** _add the Render URL here_ (`/api/health`, `wss://…/ws?matchId=demo&since=0`)
+- **Live app:** https://krik-buzz-three.vercel.app (works in an incognito window, no login needed to watch)
+- **API / WebSocket:** https://krikbuzz-api-0459.onrender.com (`/api/health`, `wss://krikbuzz-api-0459.onrender.com/ws?matchId=demo&since=0`)
 - Docs: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, data model, trade-offs) · [PLAN.md](PLAN.md) (build plan)
 
 A ball simulator drives an always-live demo match with id `demo`: one ball every 3 seconds, looping forever (each loop is a new "cycle"; `seq` keeps increasing).
@@ -54,7 +54,7 @@ cd client && npm install && npm run dev    # UI on http://localhost:5173 (proxie
 | `SEED_DEMO_FAN` | `true` creates the demo fan login |
 | `SIM_BALL_MS` | ms per simulated ball (default 3000) |
 | `CORS_ORIGINS` | allowed browser origins (your Vercel URL) |
-| `GROQ_API_KEY`, `GROQ_MODEL` | LLM; **optional**, without a key commentary uses templates and moderation uses the blocklist only |
+| `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_COMMENTARY_MODEL` | LLM; **optional**, without a key commentary uses templates and moderation uses the blocklist only |
 | client `VITE_API_URL` | absolute API URL for production builds |
 
 ### Tests
@@ -85,6 +85,8 @@ Contract tests cover health, auth and roles, matches and replay, WebSocket repla
 
 ## Deploying
 
+Groq's free plan has low per-minute and per-day request limits. The simulator bowls 20 balls a minute, so on the free plan many commentary lines come from the templates. A paid Groq plan is needed for an AI line on every ball.
+
 1. **API + DB on Render:** New > Blueprint > pick this repo (`render.yaml` creates the web service and Postgres). In the service's Environment tab set `GROQ_API_KEY` and `CORS_ORIGINS` (see below). Free instances sleep after 15 minutes idle, which pauses the simulator: add a free uptime pinger (for example UptimeRobot) on `https://<api>/api/health` every 5 minutes.
 2. **Client on Vercel:** import the repo, set **Root Directory** to `client`, add env `VITE_API_URL=https://<your-render-service>.onrender.com`.
 3. Back on Render set `CORS_ORIGINS=https://<your-vercel-app>.vercel.app` and redeploy.
@@ -92,7 +94,7 @@ Contract tests cover health, auth and roles, matches and replay, WebSocket repla
 
 ## AI usage log
 
-**Features (runtime LLM: Groq, model `llama-3.3-70b-versatile`, all calls have hard 2.5 s timeouts and a non-LLM fallback)**
+**Features (runtime LLM: Groq, `openai/gpt-oss-20b` for commentary and `openai/gpt-oss-120b` for moderation and Ask; all calls have hard 2.5 s timeouts and a non-LLM fallback)**
 
 | Use | Prompt input | Guardrail |
 |---|---|---|

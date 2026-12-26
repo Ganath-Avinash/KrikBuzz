@@ -20,9 +20,11 @@ await seedDemoMatch(pool);
 const simulator = new Simulator({ pool, ballMs: config.ballMs });
 const bus = new InProcessBus();
 const groq = createGroq({ apiKey: config.groqApiKey, model: config.groqModel });
+// Separate model, so per-ball commentary cannot use up the quota that moderation and Ask need.
+const commentaryGroq = createGroq({ apiKey: config.groqApiKey, model: config.groqCommentaryModel });
 const { app } = createApp({ pool, config, simulator, bus, groq });
 const server = http.createServer(app);
-const realtime = setupRealtime(server, { pool, simulator, bus, groq });
+const realtime = setupRealtime(server, { pool, simulator, bus, groq: commentaryGroq });
 server.listen(config.port, () => console.log(`Krikbuzz API listening on :${config.port}`));
 simulator.start('demo'); // always-live demo match, loops forever
 

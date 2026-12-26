@@ -48,13 +48,13 @@ const SYSTEM = `You are a cricket radio commentator. Write exactly ONE line (max
 Use ONLY facts from the JSON. Do not add any number, player, team, record or statistic that is not in the JSON. No emojis, no hashtags, no questions, no predictions. Output only the line.`;
 
 // Generates + stores + publishes commentary for a ball, off the hot path.
-export function createCommentary({ pool, groq, publish, concurrency = 2 }) {
+export function createCommentary({ pool, groq, publish, concurrency = 2, isWatched = () => true }) {
   let inflight = 0;
 
   async function generate(ball, rowId) {
     let text = null;
     let source = 'template';
-    if (groq?.enabled && inflight < concurrency) {
+    if (groq?.enabled && isWatched() && inflight < concurrency) {
       inflight += 1;
       try {
         const out = await groq.complete({ system: SYSTEM, user: JSON.stringify(ballFacts(ball)), maxTokens: 60, temperature: 0.7, timeoutMs: 2500 });
