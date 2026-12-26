@@ -4,9 +4,14 @@ import { ballsSince, cycleBalls, getMatch, lastSeq, listMatches, recentBalls } f
 import { buildScorecard } from './scorecard.js';
 import { toBallDTO, toMatchDTO } from './dto.js';
 import { openOverFor } from '../predictions/service.js';
+import { parseSeq } from '../util/validate.js';
+import { RateLimiter } from '../chat/rateLimit.js';
 
 export function matchRoutes({ pool, auth, simulator }) {
   const r = Router();
+  // The admin login is public (the brief asks for test logins), so cap how hard it can drive the shared demo match.
+  const simLimiter = new RateLimiter({ limit: 10, windowMs: 60_000 });
+  setInterval(() => simLimiter.sweep(), 60_000).unref();
 
   r.get('/', wrap(async (_req, res) => {
     const rows = await listMatches(pool);
@@ -29,9 +34,7 @@ export function matchRoutes({ pool, auth, simulator }) {
   // Replay: every ball strictly after `since`, in seq order.
   r.get('/:id/balls', wrap(async (req, res) => {
     await needMatch(req.params.id);
-    const raw = req.query.since ?? '0';
-    const since = Number(raw);
-    if (!Number.isInteger(since) || since < 0) throw new HttpError(400, '`since` must be a non-negative integer');
+    const since = parseSeq(req.query.since, 'since');
     const rows = await ballsSince(pool, req.params.id, since);
     res.json({ balls: rows.map(toBallDTO) });
   }));
@@ -39,6 +42,8 @@ export function matchRoutes({ pool, auth, simulator }) {
   // Admin only: force N deliveries now (default 1, max 30). Goes through the same pipeline as the loop.
   r.post('/:id/simulate', ...auth.requireRole('admin'), wrap(async (req, res) => {
     await needMatch(req.params.id);
+    const rl = simLimiter.hit(`u${req.user.id}`);
+    if (!rl.ok) { res.set('Retry-After', String(Math.ceil(rl.retryAfterMs / 1000))); throw new HttpError(429, 'Too many simulate calls, try again shortly'); }
     const n = req.body?.balls === undefined ? 1 : Number(req.body.balls);
     if (!Number.isInteger(n) || n < 1 || n > 30) throw new HttpError(400, '`balls` must be an integer from 1 to 30');
     const balls = [];

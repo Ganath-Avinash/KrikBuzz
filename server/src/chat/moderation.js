@@ -5,7 +5,7 @@
 
 // Roots of abusive words. Matched after normalisation, so "f u c k", "sh!t", "b1tch" and "fuuuck" all hit.
 const BLOCKED = [
-  'fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dick', 'cunt', 'slut', 'whore', 'retard', 'moron', 'idiot', 'dumbass', 'scumbag', 'loser',
+  'fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dick', 'cunt', 'slut', 'whore', 'retard', 'moron', 'idiot', 'dumbass', 'scumbag', 'loser', 'stupid', 'jerk',
   'nigger', 'nigga', 'faggot', 'kill yourself', 'kys', 'kill you', 'rape', 'go die', 'i will find you',
   // common Hinglish abuse
   'madarchod', 'behenchod', 'bhenchod', 'chutiya', 'chutiye', 'bhosdi', 'gandu', 'harami', 'randi', 'kamina', 'kutta', 'saala', 'bkl',
@@ -17,8 +17,11 @@ const flat = (w) => w.replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1'); // "fuuck
 // Long/unambiguous roots are also caught inside a larger single word ("motherfucker", "bitchass").
 const INSIDE = BLOCKED.filter((w) => !w.includes(' ') && (w.length >= 6 || w === 'fuck'));
 
+// Zero-width and bidi characters are invisible to a reader but split words for a matcher ("fu<ZWSP>ck").
+const INVISIBLE = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+
 export function normalize(text) {
-  let s = text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  let s = text.replace(INVISIBLE, '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
   s = s.replace(/[01345$@!+7]/g, (c) => LEET[c] ?? c);
   const spaced = s.replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
   // Join runs of single letters ("f u c k", "f.u.c.k") into one token. Tokens are words, never cross word boundaries.
@@ -33,6 +36,18 @@ export function normalize(text) {
 }
 
 export function localCheck(text) {
+  // Masked swearing ("f**k", "sh*t"): a star stands for any letter, so compare the masked word to each blocked root.
+  for (const raw of text.replace(INVISIBLE, '').toLowerCase().split(/\s+/)) {
+    const tk = raw.replace(/^[^a-z*]+|[^a-z*]+$/g, '');
+    if (!tk.includes('*') || tk.replace(/\*/g, '').length < 2) continue;
+    for (const w of BLOCKED) {
+      if (w.length === tk.length && [...w].every((ch, i) => tk[i] === '*' || tk[i] === ch)) return { allowed: false, reason: 'abusive language', source: 'blocklist' };
+    }
+  }
+  return localCheckPlain(text);
+}
+
+function localCheckPlain(text) {
   const { spaced, tokens } = normalize(text);
   const hit = { allowed: false, reason: 'abusive language', source: 'blocklist' };
   for (const w of BLOCKED) {
