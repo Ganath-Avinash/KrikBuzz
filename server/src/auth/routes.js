@@ -14,10 +14,9 @@ export function authRoutes({ pool, config, auth }) {
   // Brute-force and CPU protection (scrypt is deliberately slow). Only FAILED logins count, so a
   // legitimate user is never throttled, and the key includes the IP so an attacker cannot lock a victim out.
   const failByAccount = new RateLimiter({ limit: 10, windowMs: 15 * 60_000 });
-  const failByAnyIp = new RateLimiter({ limit: 30, windowMs: 15 * 60_000 }); // ceiling per account across all addresses
   const failByIp = new RateLimiter({ limit: 60, windowMs: 15 * 60_000 });
   const signupByIp = new RateLimiter({ limit: 300, windowMs: 60 * 60_000 });
-  for (const l of [failByAccount, failByAnyIp, failByIp, signupByIp]) setInterval(() => l.sweep(), 60_000).unref();
+  for (const l of [failByAccount, failByIp, signupByIp]) setInterval(() => l.sweep(), 60_000).unref();
   const tooMany = (res, rl, msg) => { res.set('Retry-After', String(Math.ceil(rl.retryAfterMs / 1000))); return new HttpError(429, msg); };
 
   r.post('/signup', wrap(async (req, res) => {
@@ -47,13 +46,13 @@ export function authRoutes({ pool, config, auth }) {
     const ip = clientIp(req);
     const mail = email.trim().toLowerCase();
     const accountKey = `${ip}|${mail}`;
-    const blocked = [failByAccount.peek(accountKey), failByAnyIp.peek(mail), failByIp.peek(ip)].find((x) => !x.ok);
+    const blocked = [failByAccount.peek(accountKey), failByIp.peek(ip)].find((x) => !x.ok);
     if (blocked) throw tooMany(res, blocked, 'Too many failed log-in attempts, try again later');
     const { rows } = await pool.query('SELECT * FROM users WHERE email=$1', [email.trim().toLowerCase()]);
     const u = rows[0];
     // Same error for unknown email and wrong password, so accounts cannot be enumerated.
     if (!u || !(await verifyPassword(password, u.password_hash))) {
-      failByAccount.hit(accountKey); failByAnyIp.hit(mail); failByIp.hit(ip);
+      failByAccount.hit(accountKey); failByIp.hit(ip);
       throw new HttpError(401, 'Invalid email or password');
     }
     failByAccount.reset(accountKey);
