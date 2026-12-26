@@ -18,6 +18,11 @@ test('rejects lines that invent facts or contradict the outcome', () => {
   assert.equal(isUsableLine('run2', '{batter} swings and misses, {bowler} stays composed'), false);
   assert.equal(isUsableLine('nb', '{bowler} oversteps, a no\u2011ball, no run conceded.'), false);
   assert.equal(isUsableLine('dot', '{batter} treads carefully, {bowler} holds the run rate.'), false);
+  assert.equal(isUsableLine('dot', '{batter} stands firm, {bowler} fails to score.'), false);
+  assert.equal(isUsableLine('four', '{batter} sends it high, it clears the boundary for a four.'), false);
+  assert.equal(isUsableLine('six', '{batter} cracks the ball, it clears the rope for six.'), true);
+  assert.equal(isUsableLine('w-run out', '{dismissed} is run out, the bowler receives no wicket credit.'), false);
+  assert.equal(isUsableLine('run1', '{batter} pads it away and jogs for one run.'), false);
   assert.equal(isUsableLine('dot', '{batter} is beaten by {fielder}'), false);
   assert.equal(isUsableLine('dot', 'A quiet ball with no name in it'), false);
   assert.equal(isUsableLine('w-run out', '{dismissed} is run out by {bowler}'), false);
