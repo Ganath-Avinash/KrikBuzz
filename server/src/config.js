@@ -1,0 +1,20 @@
+// Central env parsing. Everything else imports from here, never process.env directly.
+const env = process.env;
+
+export function loadConfig(overrides = {}) {
+  const cfg = {
+    port: Number(env.PORT || 8080),
+    databaseUrl: env.DATABASE_URL || 'postgres://krik:krik@localhost:5432/krikbuzz',
+    jwtSecret: env.JWT_SECRET || 'dev-only-secret-change-me',
+    adminEmail: (env.ADMIN_EMAIL || '').toLowerCase(),
+    adminPassword: env.ADMIN_PASSWORD || '',
+    corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+    groqApiKey: env.GROQ_API_KEY || '',
+    groqModel: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    ...overrides,
+  };
+  if (env.NODE_ENV === 'production' && cfg.jwtSecret === 'dev-only-secret-change-me') {
+    throw new Error('JWT_SECRET must be set in production');
+  }
+  return cfg;
+}
