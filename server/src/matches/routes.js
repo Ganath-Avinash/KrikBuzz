@@ -3,6 +3,7 @@ import { HttpError, wrap } from '../util/errors.js';
 import { ballsSince, cycleBalls, getMatch, lastSeq, listMatches, recentBalls } from './repo.js';
 import { buildScorecard } from './scorecard.js';
 import { toBallDTO, toMatchDTO } from './dto.js';
+import { openOverFor } from '../predictions/service.js';
 
 export function matchRoutes({ pool, auth, simulator }) {
   const r = Router();
@@ -22,7 +23,7 @@ export function matchRoutes({ pool, auth, simulator }) {
   r.get('/:id', wrap(async (req, res) => {
     const m = await needMatch(req.params.id);
     const [balls, recent, seq] = await Promise.all([cycleBalls(pool, m.id, m.cycle), recentBalls(pool, m.id), lastSeq(pool, m.id)]);
-    res.json({ match: toMatchDTO(m, seq), scorecard: buildScorecard(balls, m), recent: recent.map(toBallDTO) });
+    res.json({ match: toMatchDTO(m, seq), scorecard: buildScorecard(balls, m), recent: recent.map(toBallDTO), openOver: await openOverFor(pool, m) });
   }));
 
   // Replay: every ball strictly after `since`, in seq order.
