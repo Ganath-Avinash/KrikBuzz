@@ -4,6 +4,13 @@ import { createPool } from '../src/db/pool.js';
 import { migrate } from '../src/db/migrate.js';
 import { seedAdmin } from '../src/auth/routes.js';
 import { createApp } from '../src/app.js';
+import { Simulator } from '../src/sim/simulator.js';
+import { seedDemoMatch } from '../src/matches/repo.js';
+
+// Small seeded PRNG so simulated matches are reproducible in tests.
+export function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 
 const TEST_DB = process.env.TEST_DATABASE_URL || 'postgres://krik:krik@localhost:5432/krikbuzz_test';
 
@@ -17,7 +24,9 @@ export async function startTestServer() {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await migrate(pool);
   await seedAdmin(pool, config);
-  const ctx = { pool, config };
+  await seedDemoMatch(pool);
+  const simulator = new Simulator({ pool, rng: mulberry32(42), ballMs: 20 });
+  const ctx = { pool, config, simulator };
   const built = createApp(ctx);
   const server = http.createServer(built.app);
   await new Promise((r) => server.listen(0, r));
@@ -30,6 +39,6 @@ export async function startTestServer() {
     });
     return { status: res.status, body: await res.json().catch(() => null) };
   };
-  const close = async () => { server.closeAllConnections?.(); await new Promise((r) => server.close(r)); await pool.end(); };
+  const close = async () => { simulator.stop(); server.closeAllConnections?.(); await new Promise((r) => server.close(r)); await pool.end(); };
   return { ...ctx, ...built, server, base, api, close };
 }

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { authMiddleware } from './auth/middleware.js';
 import { authRoutes } from './auth/routes.js';
+import { matchRoutes } from './matches/routes.js';
 import { errorHandler } from './util/errors.js';
 
 // Builds the Express app. Takes its dependencies as arguments so tests can inject a test DB.
@@ -16,7 +17,9 @@ export function createApp(ctx) {
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRoutes({ ...ctx, auth }));
 
-  // Proves server-side role enforcement; real admin routes (simulate) arrive in phase 2.
+  app.use('/api/matches', matchRoutes({ ...ctx, auth }));
+
+  // Kept as a tiny role-check probe used by the contract tests.
   app.get('/api/admin/ping', ...auth.requireRole('admin'), (_req, res) => res.json({ ok: true }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

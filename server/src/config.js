@@ -8,6 +8,7 @@ export function loadConfig(overrides = {}) {
     jwtSecret: env.JWT_SECRET || 'dev-only-secret-change-me',
     adminEmail: (env.ADMIN_EMAIL || '').toLowerCase(),
     adminPassword: env.ADMIN_PASSWORD || '',
+    ballMs: Number(env.SIM_BALL_MS || 3000),
     corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
     groqApiKey: env.GROQ_API_KEY || '',
     groqModel: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
