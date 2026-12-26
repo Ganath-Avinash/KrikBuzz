@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { hashPassword, verifyPassword } from './password.js';
 import { signToken } from './jwt.js';
 import { HttpError, wrap } from '../util/errors.js';
+import { clientIp } from '../util/clientIp.js';
 import { RateLimiter } from '../chat/rateLimit.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,7 +20,7 @@ export function authRoutes({ pool, config, auth }) {
   const tooMany = (res, rl, msg) => { res.set('Retry-After', String(Math.ceil(rl.retryAfterMs / 1000))); return new HttpError(429, msg); };
 
   r.post('/signup', wrap(async (req, res) => {
-    const sl = signupByIp.hit(req.ip);
+    const sl = signupByIp.hit(clientIp(req));
     if (!sl.ok) throw tooMany(res, sl, 'Too many sign-ups from this address, try again later');
     const { email, password, name } = req.body || {};
     if (typeof email !== 'string' || !EMAIL_RE.test(email.trim()) || email.length > 200) throw new HttpError(400, 'A valid email is required');
@@ -42,14 +43,16 @@ export function authRoutes({ pool, config, auth }) {
     const { email, password } = req.body || {};
     if (typeof email !== 'string' || typeof password !== 'string') throw new HttpError(400, 'Email and password are required');
     if (email.length > 200 || password.length > 200) throw new HttpError(400, 'Email or password too long');
-    const accountKey = `${req.ip}|${email.trim().toLowerCase()}`;
-    const blocked = [failByAccount.peek(accountKey), failByIp.peek(req.ip)].find((x) => !x.ok);
+    const ip = clientIp(req);
+    const mail = email.trim().toLowerCase();
+    const accountKey = `${ip}|${mail}`;
+    const blocked = [failByAccount.peek(accountKey), failByIp.peek(ip)].find((x) => !x.ok);
     if (blocked) throw tooMany(res, blocked, 'Too many failed log-in attempts, try again later');
     const { rows } = await pool.query('SELECT * FROM users WHERE email=$1', [email.trim().toLowerCase()]);
     const u = rows[0];
     // Same error for unknown email and wrong password, so accounts cannot be enumerated.
     if (!u || !(await verifyPassword(password, u.password_hash))) {
-      failByAccount.hit(accountKey); failByIp.hit(req.ip);
+      failByAccount.hit(accountKey); failByIp.hit(ip);
       throw new HttpError(401, 'Invalid email or password');
     }
     failByAccount.reset(accountKey);

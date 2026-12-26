@@ -90,3 +90,27 @@ test('malformed bodies never crash a route', async () => {
   const big = await fetch(`${t.base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co', password: 'x'.repeat(20_000) }) });
   assert.equal(big.status, 413);
 });
+
+test('limits key on CF-Connecting-IP when present (Render sits behind Cloudflare)', async () => {
+  await t.api('POST', '/api/auth/signup', { body: { email: 'cf@test.dev', password: 'password123', name: 'CF' } });
+  const login = (ip, password) => fetch(`${t.base}/api/auth/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    body: JSON.stringify({ email: 'cf@test.dev', password }),
+  }).then((r) => r.status);
+  for (let i = 0; i < 10; i++) assert.equal(await login('203.0.113.7', `bad${i}`), 401);
+  assert.equal(await login('203.0.113.7', 'bad-again'), 429);
+  assert.equal(await login('203.0.113.8', 'password123'), 200); // another visitor is unaffected
+  assert.equal(await login('not-an-ip', 'password123'), 200); // junk header falls back to req.ip
+});
+
+test('a flood of wrong passwords from one address never locks the account for anyone else', async () => {
+  await t.api('POST', '/api/auth/signup', { body: { email: 'target@test.dev', password: 'password123', name: 'T' } });
+  const login = (ip, password) => fetch(`${t.base}/api/auth/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    body: JSON.stringify({ email: 'target@test.dev', password }),
+  }).then((r) => r.status);
+  for (let i = 0; i < 40; i++) await login(`198.51.100.${i + 1}`, 'wrong'); // 40 different attackers, one failure each
+  for (let i = 0; i < 11; i++) await login('198.51.100.200', 'wrong'); // one noisy attacker gets locked
+  assert.equal(await login('198.51.100.200', 'wrong'), 429);
+  assert.equal(await login('192.0.2.50', 'password123'), 200); // the real owner, elsewhere, still gets in
+});
