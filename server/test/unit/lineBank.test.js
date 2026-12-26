@@ -15,6 +15,9 @@ test('rejects lines that invent facts or contradict the outcome', () => {
   assert.equal(isUsableLine('dot', '{batter} cracks it for four!'), false);
   assert.equal(isUsableLine('six', '{batter} brings up 50 with a six'), false);
   assert.equal(isUsableLine('six', 'Virat Kohli would love that six from {batter}'), false);
+  assert.equal(isUsableLine('run2', '{batter} swings and misses, {bowler} stays composed'), false);
+  assert.equal(isUsableLine('nb', '{bowler} oversteps, a no\u2011ball, no run conceded.'), false);
+  assert.equal(isUsableLine('dot', '{batter} treads carefully, {bowler} holds the run rate.'), false);
   assert.equal(isUsableLine('dot', '{batter} is beaten by {fielder}'), false);
   assert.equal(isUsableLine('dot', 'A quiet ball with no name in it'), false);
   assert.equal(isUsableLine('w-run out', '{dismissed} is run out by {bowler}'), false);
@@ -23,10 +26,22 @@ test('rejects lines that invent facts or contradict the outcome', () => {
 test('keeps only valid lines, stores them and fills in names from the ball', async () => {
   const saved = [];
   const pool = { query: async (_q, v) => { if (v) saved.push(v); return { rows: [] }; } };
-  const groq = { enabled: true, complete: async () => '{"lines":["{bowler} beats {batter} all ends up.","{batter} hits a six","99 not out {batter}"]}' };
+  const groq = { enabled: true, complete: async ({ user }) => (user.includes('"lines"') ? '{"keep":[1]}' : '{"lines":["{bowler} beats {batter} all ends up.","{batter} hits a six","99 not out {batter}","{batter} blocks like a door."]}') };
   const bank = createLineBank({ pool, groq });
   assert.equal(bank.lineFor(ball()), null);
   await bank.fill('dot');
   assert.equal(saved.length, 1);
   assert.equal(bank.lineFor(ball()), 'Zaid Ansari beats Aarav Nair all ends up.');
+});
+
+test('keeps nothing when the review call fails, and leaves scoring no-balls to the template', async () => {
+  const pool = { query: async () => ({ rows: [] }) };
+  const groq = { enabled: true, complete: async ({ user }) => (user.includes('"lines"') ? null : '{"lines":["{bowler} oversteps and that is a no-ball."]}') };
+  const bank = createLineBank({ pool, groq });
+  await bank.fill('nb');
+  assert.equal(bank.lineFor(ball({ extraType: 'nb' })), null);
+  groq.complete = async ({ user }) => (user.includes('"lines"') ? '{"keep":["1"]}' : '{"lines":["{bowler} oversteps and that is a no-ball."]}');
+  await bank.fill('nb');
+  assert.equal(bank.lineFor(ball({ extraType: 'nb' })), 'Zaid Ansari oversteps and that is a no-ball.');
+  assert.equal(bank.lineFor(ball({ extraType: 'nb', runs: 4 })), null);
 });

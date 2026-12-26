@@ -23,7 +23,7 @@ const bus = new InProcessBus();
 const groq = createGroq({ apiKey: config.groqApiKey, model: config.groqModel });
 // Separate model, so per-ball commentary cannot use up the quota that moderation and Ask need.
 const commentaryGroq = createGroq({ apiKey: config.groqApiKey, model: config.groqCommentaryModel });
-const bank = createLineBank({ pool, groq: commentaryGroq });
+const bank = createLineBank({ pool, groq }); // bigger model: these lines are written once and reused
 const { app } = createApp({ pool, config, simulator, bus, groq });
 const server = http.createServer(app);
 const realtime = setupRealtime(server, { pool, simulator, bus, groq: commentaryGroq, bank, commentaryMode: config.commentaryMode });
