@@ -2,8 +2,8 @@
 
 A real-time cricket match centre: live scoreboard, ball-by-ball feed with AI commentary, over-by-over predictions with a live leaderboard, fan chat with AI moderation, and "Ask the match".
 
-- **Live app:** _add the Vercel URL here after deploying_ (works in an incognito window, no login needed to watch)
-- **API / WebSocket:** _add the Render URL here_ (`/api/health`, `wss://…/ws?matchId=demo&since=0`)
+- **Live app:** https://krik-buzz-three.vercel.app (works in an incognito window, no login needed to watch)
+- **API / WebSocket:** https://krikbuzz-api-0459.onrender.com (`/api/health`, `wss://krikbuzz-api-0459.onrender.com/ws?matchId=demo&since=0`)
 - Docs: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, data model, trade-offs) · [PLAN.md](PLAN.md) (build plan)
 
 A ball simulator drives an always-live demo match with id `demo`: one ball every 3 seconds, looping forever (each loop is a new "cycle"; `seq` keeps increasing).
