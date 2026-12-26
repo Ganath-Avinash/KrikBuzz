@@ -8,7 +8,23 @@ import Match from './pages/Match.jsx';
 import Me from './pages/Me.jsx';
 import Admin from './pages/Admin.jsx';
 import NotFound from './pages/NotFound.jsx';
-import { Logo, ConnPill } from './components/Bits.jsx';
+import { Logo, Icon } from './components/Bits.jsx';
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'dark');
+  const flip = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('krikbuzz.theme', next); } catch { /* private mode: the choice just won't persist */ }
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', next === 'dark' ? '#0a0f0d' : '#f6f7f6');
+    setTheme(next);
+  };
+  return (
+    <button type="button" className="icon-btn" onClick={flip} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+    </button>
+  );
+}
 
 export default function App() {
   const live = useLive();
@@ -44,8 +60,8 @@ export default function App() {
             {user && <Link to="/me" aria-current={path === '/me' ? 'page' : undefined}>My predictions</Link>}
             {user?.role === 'admin' && <Link to="/admin" aria-current={path === '/admin' ? 'page' : undefined}>Admin</Link>}
           </nav>
-          <ConnPill conn={live.state.conn} />
           <div className="nav-auth">
+            <ThemeToggle />
             {user ? (
               <>
                 <span className="who" title={user.email}>{user.name}{user.role === 'admin' && <b className="tag">admin</b>}</span>
@@ -53,7 +69,7 @@ export default function App() {
               </>
             ) : !bare && (
               <>
-                <Link to="/login" className="btn quiet sm">Log in</Link>
+                <Link to="/login" className="btn quiet sm hide-m">Log in</Link>
                 <Link to="/signup" className="btn primary sm">Sign up</Link>
               </>
             )}
@@ -61,6 +77,16 @@ export default function App() {
         </div>
       </header>
       <main id="main">{page}</main>
+      {!bare && (
+        <nav className="bottom" aria-label="App">
+          <Link to="/" aria-current={path === '/' ? 'page' : undefined}><Icon name="home" />Home</Link>
+          <Link to="/match" aria-current={path === '/match' ? 'page' : undefined}><Icon name="live" />Live</Link>
+          <Link to="/me" aria-current={path === '/me' ? 'page' : undefined}><Icon name="target" />Predictions</Link>
+          {user?.role === 'admin'
+            ? <Link to="/admin" aria-current={path === '/admin' ? 'page' : undefined}><Icon name="shield" />Admin</Link>
+            : !user && <Link to="/login"><Icon name="user" />Log in</Link>}
+        </nav>
+      )}
       {!bare && path !== '/match' && (
         <footer className="foot">
           <div className="wrap foot-in">

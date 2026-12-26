@@ -1,9 +1,9 @@
-// Small shared pieces: logo, connection pill, ball chip helpers, skeleton, icons.
+// Small shared pieces: logo, connection pill, ball chips, skeleton, states, icons.
 export function Logo() {
   return (
-    <span className="logo" aria-hidden="false">
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#d62839" /><path d="M5 8c5 3 5 9 0 12M23 8c-5 3-5 9 0 12" fill="none" stroke="#f3f1ea" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2 2.6" /></svg>
-      <span>KRIK<b>BUZZ</b> <i>LIVE</i></span>
+    <span className="logo">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="var(--accent)" /><path d="M6 8.5c5.5 3.2 5.5 9.8 0 13M24 8.5c-5.5 3.2-5.5 9.8 0 13" fill="none" stroke="var(--accent-ink)" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 2.7" /></svg>
+      <span>Krikbuzz <b>Live</b></span>
     </span>
   );
 }
@@ -43,4 +43,18 @@ export function ErrorBox({ message, onRetry }) {
 
 export function Empty({ title, children }) {
   return <div className="state"><p><strong>{title}</strong></p>{children && <p className="muted">{children}</p>}</div>;
+}
+
+// One stroke weight, 24px grid, currentColor.
+const PATHS = {
+  home: 'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10',
+  live: 'M12 12.5a1 1 0 1 0 0-.01M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8.5c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4',
+  moon: 'M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7Z',
+  shield: 'M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z',
+};
+export function Icon({ name, size = 22 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>;
 }

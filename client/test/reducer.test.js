@@ -29,3 +29,26 @@ test('a new cycle clears the old match and commentary merges by seq', () => {
   assert.equal(s.balls.length, 1);
   assert.equal(s.cycle, 2);
 });
+
+test('balls replayed right after a reconnect are collected as the "missed" balls; later ones are not', () => {
+  let s = reducer(initial, snap());
+  s = reducer(s, { type: 'ball', ball: ball(1), at: 0 });
+  s = reducer(s, { type: 'resume', from: 1, at: 10_000 });
+  s = reducer(s, { type: 'ball', ball: ball(2), at: 10_100 });
+  s = reducer(s, { type: 'ball', ball: ball(3), at: 10_200 });
+  s = reducer(s, { type: 'ball', ball: ball(4), at: 13_500 });
+  assert.deepEqual(s.resume.balls.map((b) => b.seq), [2, 3]);
+  assert.equal(s.resume.from, 1);
+  assert.equal(reducer(s, { type: 'resume_clear' }).resume, null);
+});
+
+test('batter and bowler figures follow each ball like the server scorecard', () => {
+  let s = reducer(initial, snap());
+  const b = (seq, o) => ball(seq, { batter: 'A', bowler: 'X', runs: 0, extras: 0, extraType: null, legal: true, wicket: false, ...o });
+  for (const x of [b(1, { runs: 4, totalRuns: 4 }), b(2, { runs: 6, totalRuns: 6 }), b(3, { extraType: 'wd', extras: 1, totalRuns: 1, legal: false }),
+    b(4, { wicket: true, wicketKind: 'bowled', dismissed: 'A', totalRuns: 0 })]) s = reducer(s, { type: 'ball', ball: x, at: 0 });
+  const p = s.players[1];
+  assert.deepEqual([p.batters.A.runs, p.batters.A.balls, p.batters.A.fours, p.batters.A.sixes, p.batters.A.out], [10, 3, 1, 1, 'bowled']);
+  assert.deepEqual([p.bowlers.X.legalBalls, p.bowlers.X.runs, p.bowlers.X.wickets], [3, 11, 1]);
+  assert.equal(p.overRuns[0], 11);
+});

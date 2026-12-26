@@ -30,7 +30,6 @@ export default function Me({ live, auth }) {
 
   return (
     <div className="wrap sec">
-      <p className="kicker">Fan dashboard</p>
       <h1 id="page-h">Hi {user.name.split(' ')[0]}</h1>
       {error && <ErrorBox message={error} onRetry={load} />}
       {!error && !preds && <div className="card"><Skeleton lines={3} label="Loading your stats" /></div>}

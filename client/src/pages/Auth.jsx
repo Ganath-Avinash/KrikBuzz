@@ -43,7 +43,6 @@ export default function Auth({ mode, auth, live, next }) {
   return (
     <div className="auth">
       <aside className="auth-side" aria-label="Live score">
-        <p className="kicker">The match is on</p>
         <p className="side-h">Log in to predict the next over and join the chat.</p>
         <Scoreboard state={live.state} compact headingId="auth-bug" />
       </aside>

@@ -29,7 +29,9 @@ export function useLive() {
       if (stopped) return;
       dispatch({ type: 'conn', conn: attempt === 0 ? 'connecting' : 'reconnecting' });
       ws = new WebSocket(wsUrl(MATCH_ID, lastSeq.current));  // the reconnect contract: ask for everything after our last seq
+      const reconnecting = attempt > 0;
       ws.onopen = () => {
+        if (reconnecting) dispatch({ type: 'resume', from: lastSeq.current, at: Date.now() });
         attempt = 0;
         dispatch({ type: 'conn', conn: 'live' });
         pingTimer = setInterval(() => {
@@ -41,7 +43,7 @@ export function useLive() {
       ws.onmessage = (ev) => {
         let m; try { m = JSON.parse(ev.data); } catch { return; }
         if (m.type === 'pong') { clearTimeout(pongTimer); return; }
-        if (m.type === 'ball') dispatch({ type: 'ball', ball: m });
+        if (m.type === 'ball') dispatch({ type: 'ball', ball: m, at: Date.now() });
         else if (m.type === 'commentary') dispatch({ type: 'commentary', msg: m });
         else if (m.type === 'leaderboard') dispatch({ type: 'leaderboard', leaderboard: m.leaderboard });
         else if (m.type === 'over_result') dispatch({ type: 'over_result', msg: m });

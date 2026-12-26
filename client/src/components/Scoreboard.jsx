@@ -2,7 +2,24 @@ import { Chip, Skeleton } from './Bits.jsx';
 
 const battingTeam = (match, innings) => (innings === 1 ? match.teamA : match.teamB);
 
-// The scorebug: used big on the match centre and compact in the landing hero. Same live data either way.
+// Not-out batters and the current bowler, from the live-updated players map.
+export function OnField({ state, current }) {
+  const pl = state.players[current];
+  const last = state.balls[0];
+  if (!pl || !last) return null;
+  const batters = Object.values(pl.batters).filter((b) => !b.out).slice(-2).reverse();
+  const bow = pl.bowlers[last.bowler];
+  return (
+    <dl className="onfield">
+      <div><dt>Batting</dt><dd>{batters.map((b, i) => (
+        <span key={b.name}>{i > 0 && ', '}{b.name}{b.name === last.batter && <abbr className="strike" title="on strike">*</abbr>} <b>{b.runs}</b> <small>({b.balls})</small></span>
+      ))}</dd></div>
+      {bow && <div><dt>Bowling</dt><dd>{bow.name} <b>{Math.floor(bow.legalBalls / 6)}.{bow.legalBalls % 6}-{bow.runs}-{bow.wickets}</b></dd></div>}
+    </dl>
+  );
+}
+
+// The scorebug: big on the match centre, compact in the landing hero and phone mockup. Same live data either way.
 export default function Scoreboard({ state, compact = false, headingId = 'sb-title' }) {
   const { match, innings, balls, status } = state;
   if (status !== 'ready') return <section className="bug card"><Skeleton lines={3} label="Loading the live score" /></section>;
@@ -16,7 +33,9 @@ export default function Scoreboard({ state, compact = false, headingId = 'sb-tit
 
   return (
     <section className={`bug card ${compact ? 'compact' : ''}`} aria-labelledby={headingId}>
-      <p className="eyebrow" id={headingId}><span className="dot" aria-hidden="true" />{match.title}</p>
+      <p className="eyebrow" id={headingId}>
+        <span className={`status ${state.conn === 'live' ? 'ok' : 'warn'}`}><i aria-hidden="true" />{state.conn === 'live' ? 'Live' : state.conn === 'reconnecting' ? 'Reconnecting' : 'Connecting'}</span>
+        <span>{match.title}</span></p>
       {cur ? (
         <>
           <p className="bug-team">{battingTeam(match, current)} <span className="muted">batting · innings {current}</span></p>
@@ -28,7 +47,7 @@ export default function Scoreboard({ state, compact = false, headingId = 'sb-tit
             <div><dt>Run rate</dt><dd>{cur.runRate.toFixed(2)}</dd></div>
             {cur.target ? <div><dt>Target</dt><dd>{cur.target}</dd></div> : null}
           </dl>
-          {need !== null && <p className="chase" role="status">{need === 0 ? 'Target reached' : `Need ${need} from ${left} balls`}</p>}
+          {need !== null && <p className="chase" role="status">{need === 0 ? 'Target reached' : `Need ${need} from ${left} ball${left === 1 ? "" : "s"}`}</p>}
           {other && current === 2 && <p className="muted sm-text">{battingTeam(match, 1)} {other.runs}/{other.wickets} ({other.overs} ov)</p>}
           {thisOver.length > 0 && (
             <div className="over-row">
@@ -38,6 +57,7 @@ export default function Scoreboard({ state, compact = false, headingId = 'sb-tit
               </ol>
             </div>
           )}
+          {!compact && <OnField state={state} current={current} />}
         </>
       ) : <p className="muted">Waiting for the first ball…</p>}
     </section>
