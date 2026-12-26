@@ -1,0 +1,31 @@
+import http from 'node:http';
+import { loadConfig } from './config.js';
+import { createPool } from './db/pool.js';
+import { migrate } from './db/migrate.js';
+import { seedAdmin, seedDemoFan } from './auth/routes.js';
+import { createApp } from './app.js';
+import { setupRealtime } from './realtime/setup.js';
+import { InProcessBus } from './realtime/bus.js';
+import { createGroq } from './ai/groq.js';
+import { Simulator } from './sim/simulator.js';
+import { seedDemoMatch } from './matches/repo.js';
+
+const config = loadConfig();
+const pool = createPool(config.databaseUrl);
+await migrate(pool);
+await seedAdmin(pool, config);
+await seedDemoFan(pool, config);
+await seedDemoMatch(pool);
+
+const simulator = new Simulator({ pool, ballMs: config.ballMs });
+const bus = new InProcessBus();
+const groq = createGroq({ apiKey: config.groqApiKey, model: config.groqModel });
+const { app } = createApp({ pool, config, simulator, bus, groq });
+const server = http.createServer(app);
+const realtime = setupRealtime(server, { pool, simulator, bus, groq });
+server.listen(config.port, () => console.log(`Krikbuzz API listening on :${config.port}`));
+simulator.start('demo'); // always-live demo match, loops forever
+
+const shutdown = () => { simulator.stop(); realtime.ws.close(); server.close(() => pool.end().then(() => process.exit(0))); setTimeout(() => process.exit(0), 3000).unref(); };
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

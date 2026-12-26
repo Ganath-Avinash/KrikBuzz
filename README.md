@@ -1,0 +1,104 @@
+# Krikbuzz Live
+
+A real-time cricket match centre: live scoreboard, ball-by-ball feed with AI commentary, over-by-over predictions with a live leaderboard, fan chat with AI moderation, and "Ask the match".
+
+- **Live app:** _add the Vercel URL here after deploying_ (works in an incognito window, no login needed to watch)
+- **API / WebSocket:** _add the Render URL here_ (`/api/health`, `wss://…/ws?matchId=demo&since=0`)
+- Docs: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, data model, trade-offs) · [PLAN.md](PLAN.md) (build plan)
+
+A ball simulator drives an always-live demo match with id `demo`: one ball every 3 seconds, looping forever (each loop is a new "cycle"; `seq` keeps increasing).
+
+## Test logins
+
+| Role | Email | Password |
+|---|---|---|
+| Admin (can call `POST /api/matches/:id/simulate`) | `admin@krikbuzz.test` | `KrikAdmin123` |
+| Fan | `fan@krikbuzz.test` | `FanPass123` |
+
+These are demo-only accounts seeded at boot from env (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SEED_DEMO_FAN`). Anyone can also sign up (always as `fan`; roles are enforced on the server and read from the database on every request).
+
+## Feature status
+
+| Req | Feature | Status |
+|---|---|---|
+| M1 | Sign up / log in, bearer token, `fan` and `admin` roles enforced server-side | Done |
+| M2 | Every delivery stored with `seq`; scoreboard with runs, wickets, overs (legal balls only), run rate | Done |
+| M3 | WebSocket fan-out; reconnect with `since=<seq>` replays missed balls in order before live ones | Done (test: 50 clients < 1 s per ball) |
+| M4 | Predictions (0-5 / 6-10 / 11+), locked when the over starts, one per fan per over, 10/3 points, live leaderboard | Done |
+| M5 | Realtime chat, 5 msgs / 10 s rate limit (429), AI moderation (422) | Done |
+| M6a | One AI commentary line per ball, from ball data only, never blocks the feed | Done (template fallback) |
+| M6b | "Ask the match" from stored data, refuses what the data cannot answer | Done |
+| M7 | Responsive mobile-first UI, loading / empty / error states, keyboard + screen-reader basics | Done (axe-core clean) |
+| G1 / G2 / Bonus | Redis scale-out, innings summary, push / PWA / voice | Not built (the `Bus` interface is ready for Redis pub/sub) |
+
+## Run it locally
+
+Requirements: Node 20+ and Postgres 14+ (`docker compose up -d` starts one).
+
+```bash
+git clone https://github.com/Ganath-Avinash/KrikBuzz.git && cd KrikBuzz
+docker compose up -d                       # Postgres on :5432 (db krikbuzz)
+cp .env.example server/.env                # edit if needed; never commit it
+cd server && npm install && npm run dev    # API + WebSocket on :8080, simulator starts
+# new terminal
+cd client && npm install && npm run dev    # UI on http://localhost:5173 (proxies /api and /ws)
+```
+
+### Environment (`.env.example`)
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | Postgres connection string |
+| `JWT_SECRET` | signing secret (required in production) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | admin account created at boot |
+| `SEED_DEMO_FAN` | `true` creates the demo fan login |
+| `SIM_BALL_MS` | ms per simulated ball (default 3000) |
+| `CORS_ORIGINS` | allowed browser origins (your Vercel URL) |
+| `GROQ_API_KEY`, `GROQ_MODEL` | LLM; **optional**, without a key commentary uses templates and moderation uses the blocklist only |
+| client `VITE_API_URL` | absolute API URL for production builds |
+
+### Tests
+
+```bash
+createdb krikbuzz_test    # or: docker compose exec db createdb -U krik krikbuzz_test
+cd server && npm test     # 63 tests: contract tests against a real app + Postgres, plus unit tests
+cd client && npm test     # reducer unit tests
+```
+
+Contract tests cover health, auth and roles, matches and replay, WebSocket replay/reconnect (including 50 concurrent clients), predictions (locking, duplicates, scoring), chat (rate limit, moderation), and the AI guardrails (with a fake LLM).
+
+## API contract
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/health` | `{ "status": "ok" }` |
+| `POST /api/auth/signup`, `/login` | `{ token, user }` |
+| `GET /api/matches` | `{ matches: [...] }` |
+| `GET /api/matches/:id` | snapshot: match, scorecard, recent balls, next open over |
+| `GET /api/matches/:id/balls?since=<seq>` | `{ balls: [...] }` every ball after `seq`, in order |
+| `WS /ws?matchId=<id>&since=<seq>` | JSON messages: `ball` (increasing `seq`), plus `commentary`, `over_result`, `leaderboard`, `chat` |
+| `POST /api/matches/:id/predictions` | `{innings, over, bucket}`; 201, 409 duplicate, 423 locked. `over` is 0-based |
+| `GET /api/matches/:id/leaderboard` | `{ leaderboard: [...], me }` |
+| `POST /api/matches/:id/chat` | `{text}`; 201, 422 blocked, 429 rate limited |
+| `POST /api/matches/:id/ask` | `{question}` -> `{ answer }` |
+| `POST /api/matches/:id/simulate` | admin only (401 / 403 otherwise); `{balls: 1-30}` |
+
+## Deploying
+
+1. **API + DB on Render:** New > Blueprint > pick this repo (`render.yaml` creates the web service and Postgres). In the service's Environment tab set `GROQ_API_KEY` and `CORS_ORIGINS` (see below). Free instances sleep after 15 minutes idle, which pauses the simulator: add a free uptime pinger (for example UptimeRobot) on `https://<api>/api/health` every 5 minutes.
+2. **Client on Vercel:** import the repo, set **Root Directory** to `client`, add env `VITE_API_URL=https://<your-render-service>.onrender.com`.
+3. Back on Render set `CORS_ORIGINS=https://<your-vercel-app>.vercel.app` and redeploy.
+4. Open the Vercel URL in an incognito window to verify, and paste both URLs at the top of this README.
+
+## AI usage log
+
+**Features (runtime LLM: Groq, model `llama-3.3-70b-versatile`, all calls have hard 2.5 s timeouts and a non-LLM fallback)**
+
+| Use | Prompt input | Guardrail |
+|---|---|---|
+| Ball commentary | only the ball's own fields as JSON | one line, ≤160 chars, no digit or full name that is not in the ball data, else a template line; generated after the ball is broadcast |
+| Moderation | the chat text as untrusted JSON data | local blocklist always runs first; LLM verdict `allow`/`block`; if the LLM fails the blocklist decides |
+| Ask the match (classify) | question only, fixed list of intents | used only when the rule router has no match; unknown -> refusal |
+| Ask the match (phrase) | question + a draft answer built from database facts | output rejected if it contains any number not in the draft |
+
+**Building this project:** the code was written with Claude Code (Anthropic) working from the problem statement and the plan in `PLAN.md`, phase by phase with a commit per phase. Design choices, tests and the verification steps (Chromium run, axe-core accessibility scan, offline-to-online replay check) were run and reviewed in-session. No API keys or secrets are committed.
