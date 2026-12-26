@@ -85,7 +85,7 @@ Contract tests cover health, auth and roles, matches and replay, WebSocket repla
 
 ## Deploying
 
-Groq's free plan has low per-minute and per-day request limits. The simulator bowls 20 balls a minute, so on the free plan many commentary lines come from the templates. A paid Groq plan is needed for an AI line on every ball.
+Groq's free plan has low per-minute and per-day request limits. The simulator bowls 20 balls a minute, so on the free plan a fresh AI call for every ball is not possible. By default (`COMMENTARY_MODE=bank`) the AI writes a set of lines for each kind of delivery, which are stored and filled with the player names from the ball; wickets and sixes also try a fresh AI line. With a paid Groq plan, set `COMMENTARY_MODE=live` for a fresh line on every ball.
 
 1. **API + DB on Render:** New > Blueprint > pick this repo (`render.yaml` creates the web service and Postgres). In the service's Environment tab set `GROQ_API_KEY` and `CORS_ORIGINS` (see below). Free instances sleep after 15 minutes idle, which pauses the simulator: add a free uptime pinger (for example UptimeRobot) on `https://<api>/api/health` every 5 minutes.
 2. **Client on Vercel:** import the repo, set **Root Directory** to `client`, add env `VITE_API_URL=https://<your-render-service>.onrender.com`.
@@ -99,6 +99,7 @@ Groq's free plan has low per-minute and per-day request limits. The simulator bo
 | Use | Prompt input | Guardrail |
 |---|---|---|
 | Ball commentary | only the ball's own fields as JSON | one line, ≤160 chars, no digit or full name that is not in the ball data, else a template line; generated after the ball is broadcast |
+| Commentary line bank | the kind of delivery only | lines with digits, unknown placeholders, names or a contradicting outcome are rejected; names are filled in by code from the ball |
 | Moderation | the chat text as untrusted JSON data | local blocklist always runs first; LLM verdict `allow`/`block`; if the LLM fails the blocklist decides |
 | Ask the match (classify) | question only, fixed list of intents | used only when the rule router has no match; unknown -> refusal |
 | Ask the match (phrase) | question + a draft answer built from database facts | output rejected if it contains any number not in the draft |
