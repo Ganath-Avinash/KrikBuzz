@@ -5,6 +5,7 @@ import { migrate } from '../src/db/migrate.js';
 import { seedAdmin } from '../src/auth/routes.js';
 import { createApp } from '../src/app.js';
 import { Simulator } from '../src/sim/simulator.js';
+import { InProcessBus } from '../src/realtime/bus.js';
 import { setupRealtime } from '../src/realtime/setup.js';
 import { seedDemoMatch } from '../src/matches/repo.js';
 
@@ -27,7 +28,7 @@ export async function startTestServer() {
   await seedAdmin(pool, config);
   await seedDemoMatch(pool);
   const simulator = new Simulator({ pool, rng: mulberry32(42), ballMs: 20 });
-  const ctx = { pool, config, simulator };
+  const ctx = { pool, config, simulator, bus: new InProcessBus() };
   const built = createApp(ctx);
   const server = http.createServer(built.app);
   const realtime = setupRealtime(server, ctx);

@@ -5,6 +5,7 @@ import { migrate } from './db/migrate.js';
 import { seedAdmin } from './auth/routes.js';
 import { createApp } from './app.js';
 import { setupRealtime } from './realtime/setup.js';
+import { InProcessBus } from './realtime/bus.js';
 import { Simulator } from './sim/simulator.js';
 import { seedDemoMatch } from './matches/repo.js';
 
@@ -15,9 +16,10 @@ await seedAdmin(pool, config);
 await seedDemoMatch(pool);
 
 const simulator = new Simulator({ pool, ballMs: config.ballMs });
-const { app } = createApp({ pool, config, simulator });
+const bus = new InProcessBus();
+const { app } = createApp({ pool, config, simulator, bus });
 const server = http.createServer(app);
-const realtime = setupRealtime(server, { pool, simulator });
+const realtime = setupRealtime(server, { pool, simulator, bus });
 server.listen(config.port, () => console.log(`Krikbuzz API listening on :${config.port}`));
 simulator.start('demo'); // always-live demo match, loops forever
 

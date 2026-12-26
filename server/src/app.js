@@ -4,12 +4,19 @@ import { authMiddleware } from './auth/middleware.js';
 import { authRoutes } from './auth/routes.js';
 import { matchRoutes } from './matches/routes.js';
 import { predictionRoutes } from './predictions/routes.js';
+import { chatRoutes } from './chat/routes.js';
+import { RateLimiter } from './chat/rateLimit.js';
+import { createModerator } from './chat/moderation.js';
+import { createGroq } from './ai/groq.js';
 import { errorHandler } from './util/errors.js';
 
 // Builds the Express app. Takes its dependencies as arguments so tests can inject a test DB.
 export function createApp(ctx) {
   const { config } = ctx;
   const auth = authMiddleware(ctx);
+  const groq = ctx.groq ?? createGroq({ apiKey: config.groqApiKey, model: config.groqModel });
+  const limiter = ctx.limiter ?? new RateLimiter({ limit: 5, windowMs: 10_000 });
+  setInterval(() => limiter.sweep(), 60_000).unref();
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : true }));
@@ -20,11 +27,12 @@ export function createApp(ctx) {
 
   app.use('/api/matches', matchRoutes({ ...ctx, auth }));
   app.use('/api/matches', predictionRoutes({ ...ctx, auth }));
+  app.use('/api/matches', chatRoutes({ ...ctx, auth, limiter, moderate: createModerator({ groq }) }));
 
   // Kept as a tiny role-check probe used by the contract tests.
   app.get('/api/admin/ping', ...auth.requireRole('admin'), (_req, res) => res.json({ ok: true }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use(errorHandler);
-  return { app, auth };
+  return { app, auth, groq, limiter };
 }
