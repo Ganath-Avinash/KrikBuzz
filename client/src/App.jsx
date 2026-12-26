@@ -1,91 +1,85 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, session } from './api.js';
 import { useLive } from './useLive.js';
-import Scoreboard from './components/Scoreboard.jsx';
-import Feed, { OverStrip } from './components/Feed.jsx';
-import Predict from './components/Predict.jsx';
-import Leaderboard from './components/Leaderboard.jsx';
-import Chat from './components/Chat.jsx';
-import Ask from './components/Ask.jsx';
-import AuthDialog from './components/AuthDialog.jsx';
-
-const TABS = [['live', 'Live'], ['predict', 'Predict'], ['board', 'Leaderboard'], ['chat', 'Chat'], ['ask', 'Ask']];
-
-function useWide() {
-  const q = '(min-width: 960px)';
-  const [wide, setWide] = useState(() => window.matchMedia(q).matches);
-  useEffect(() => { const m = window.matchMedia(q); const f = () => setWide(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
-  return wide;
-}
-
-const CONN = { live: ['Live', 'ok'], connecting: ['Connecting…', 'warn'], reconnecting: ['Reconnecting…', 'warn'] };
+import { Link, navigate, useLocation } from './router.jsx';
+import Landing from './pages/Landing.jsx';
+import Auth from './pages/Auth.jsx';
+import Match from './pages/Match.jsx';
+import Me from './pages/Me.jsx';
+import Admin from './pages/Admin.jsx';
+import NotFound from './pages/NotFound.jsx';
+import { Logo, ConnPill } from './components/Bits.jsx';
 
 export default function App() {
-  const { state } = useLive();
-  const wide = useWide();
-  const [tab, setTab] = useState('live');
+  const live = useLive();
+  const { path, search } = useLocation();
   const [user, setUser] = useState(() => session.get()?.user ?? null);
-  const [auth, setAuth] = useState(false);
-  const tabRefs = useRef({});
 
-  // Validate a stored session against the server (token may have expired).
+  // A stored token may have expired; confirm it with the server once.
   useEffect(() => { if (user) api('/api/auth/me').then((r) => setUser(r.user)).catch(() => setUser(null)); }, []); // eslint-disable-line
 
-  const tabs = wide ? TABS.filter(([k]) => k !== 'live') : TABS;
-  const active = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
+  const logout = () => { session.clear(); setUser(null); navigate('/'); };
+  const auth = { user, setUser, logout };
 
-  const onKey = (e) => {
-    const i = tabs.findIndex(([k]) => k === active);
-    const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
-    if (next === null) return;
-    e.preventDefault();
-    const k = tabs[(next + tabs.length) % tabs.length][0];
-    setTab(k); tabRefs.current[k]?.focus();
-  };
+  useEffect(() => { document.title = TITLES[path] ?? 'Krikbuzz Live'; }, [path]);
+  // Move focus to the page heading on navigation so keyboard and screen-reader users land in the right place.
+  useEffect(() => { const h = document.getElementById('page-h'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }, [path]);
 
-  const logout = () => { session.clear(); setUser(null); };
-  const [connLabel, connCls] = CONN[state.conn] ?? CONN.connecting;
+  const page = path === '/' ? <Landing live={live} auth={auth} />
+    : path === '/login' || path === '/signup' ? <Auth mode={path === '/login' ? 'login' : 'signup'} auth={auth} live={live} next={new URLSearchParams(search).get('next')} />
+    : path === '/match' ? <Match live={live} auth={auth} />
+    : path === '/me' ? <Me live={live} auth={auth} />
+    : path === '/admin' ? <Admin live={live} auth={auth} />
+    : <NotFound />;
 
-  const panels = {
-    live: <><Scoreboard state={state} /><OverStrip balls={state.balls} /><Feed state={state} /></>,
-    predict: <Predict state={state} user={user} onLogin={() => setAuth(true)} />,
-    board: <Leaderboard state={state} user={user} />,
-    chat: <Chat state={state} user={user} onLogin={() => setAuth(true)} />,
-    ask: <Ask />,
-  };
-
+  const bare = path === '/login' || path === '/signup';
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <header className="top">
-        <h1>Krik<span>buzz</span> Live</h1>
-        <span className={`pill ${connCls}`} role="status" aria-label={`Connection: ${connLabel}`}><i aria-hidden="true" />{connLabel}</span>
-        {user ? (
-          <div className="who"><span>{user.name}{user.role === 'admin' ? ' (admin)' : ''}</span><button className="btn small" onClick={logout}>Log out</button></div>
-        ) : <button className="btn small primary" onClick={() => setAuth(true)}>Log in</button>}
+      <header className="nav">
+        <div className="wrap nav-in">
+          <Link to="/" className="logo-link" aria-label="Krikbuzz Live, home"><Logo /></Link>
+          <nav aria-label="Main" className="nav-links">
+            <Link to="/match" aria-current={path === '/match' ? 'page' : undefined}>Match centre</Link>
+            {user && <Link to="/me" aria-current={path === '/me' ? 'page' : undefined}>My predictions</Link>}
+            {user?.role === 'admin' && <Link to="/admin" aria-current={path === '/admin' ? 'page' : undefined}>Admin</Link>}
+          </nav>
+          <ConnPill conn={live.state.conn} />
+          <div className="nav-auth">
+            {user ? (
+              <>
+                <span className="who" title={user.email}>{user.name}{user.role === 'admin' && <b className="tag">admin</b>}</span>
+                <button className="btn quiet sm" onClick={logout}>Log out</button>
+              </>
+            ) : !bare && (
+              <>
+                <Link to="/login" className="btn quiet sm">Log in</Link>
+                <Link to="/signup" className="btn primary sm">Sign up</Link>
+              </>
+            )}
+          </div>
+        </div>
       </header>
-
-      <main id="main" className={wide ? 'cols' : ''}>
-        {state.status === 'loading' && <p className="card muted" role="status">Loading the match…</p>}
-        {state.status === 'error' && (
-          <div className="card" role="alert"><p className="error">Couldn't load the match: {state.error}</p><p className="muted small">Retrying automatically…</p></div>
-        )}
-        {state.status === 'ready' && (
-          <>
-            {wide && <div className="col">{panels.live}</div>}
-            <div className="col">
-              <div role="tablist" aria-label="Match sections" className="tabs" onKeyDown={onKey}>
-                {tabs.map(([k, name]) => (
-                  <button key={k} role="tab" id={`tab-${k}`} aria-selected={active === k} aria-controls={`panel-${k}`} tabIndex={active === k ? 0 : -1}
-                    ref={(el) => { tabRefs.current[k] = el; }} onClick={() => setTab(k)}>{name}</button>
-                ))}
-              </div>
-              <div role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`} tabIndex={0} className="panel">{panels[active]}</div>
-            </div>
-          </>
-        )}
-      </main>
-      {auth && <AuthDialog onClose={() => setAuth(false)} onDone={(u) => { setUser(u); setAuth(false); }} />}
+      <main id="main">{page}</main>
+      {!bare && path !== '/match' && (
+        <footer className="foot">
+          <div className="wrap foot-in">
+            <Logo />
+            <p className="muted sm-text">Krikbuzz Live is a demo build: the match is simulated, one ball every 3 seconds.</p>
+            <nav aria-label="Footer"><Link to="/match">Match centre</Link><Link to="/login">Log in</Link><Link to="/signup">Sign up</Link>
+              <a href="https://github.com/Ganath-Avinash/KrikBuzz" rel="noreferrer">Source</a></nav>
+          </div>
+        </footer>
+      )}
     </>
   );
 }
+
+const TITLES = {
+  '/': 'Krikbuzz Live: every ball, the second it is bowled',
+  '/match': 'Match centre · Krikbuzz Live',
+  '/login': 'Log in · Krikbuzz Live',
+  '/signup': 'Sign up · Krikbuzz Live',
+  '/me': 'My predictions · Krikbuzz Live',
+  '/admin': 'Admin · Krikbuzz Live',
+};

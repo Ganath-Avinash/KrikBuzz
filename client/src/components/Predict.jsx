@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { MATCH_ID } from '../config.js';
+import { Skeleton } from './Bits.jsx';
 
 const BUCKETS = ['0-5', '6-10', '11+'];
 
@@ -23,8 +24,8 @@ export default function Predict({ state, user, onLogin }) {
       <p>Guess how many runs the next over will bring and climb the leaderboard.</p>
       <button className="btn primary" onClick={onLogin}>Log in to predict</button></section>
   );
-  if (error && !data) return <section className="card"><p className="error" role="alert">{error}</p><button className="btn" onClick={load}>Retry</button></section>;
-  if (!data) return <section className="card"><p className="muted" role="status">Loading…</p></section>;
+  if (error && !data) return <section className="card"><p className="error" role="alert">{error}</p><button className="btn secondary" onClick={load}>Retry</button></section>;
+  if (!data) return <section className="card"><Skeleton lines={3} label="Loading your predictions" /></section>;
 
   const open = data.open;
   const mine = data.predictions.find((p) => open && p.innings === open.innings && p.over === open.over);
