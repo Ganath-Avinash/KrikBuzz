@@ -2,6 +2,10 @@
 
 ## System diagram
 
+![Architecture diagram](docs/architecture.svg)
+
+The same system as a diagram GitHub can render from text, with the order of the calls:
+
 ```mermaid
 flowchart LR
   subgraph Browser["Fan's phone (React + Vite, hosted on Vercel)"]
@@ -16,6 +20,7 @@ flowchart LR
     COM[Commentary worker]
     MOD[Moderation]
     ASK[Ask engine: intent -> facts -> answer]
+    PUSH[Wicket push: web-push + VAPID]
   end
   PG[(Postgres)]
   LLM[[Groq LLM]]
@@ -34,6 +39,8 @@ flowchart LR
   REST --> ASK --> PG
   ASK -. "phrasing only" .-> LLM
   HUB -- "replay: seq > since" --> PG
+  SIM -. "on a wicket" .-> PUSH
+  PUSH -.-> HOOK
 ```
 
 ## Data model (Postgres)
@@ -66,6 +73,17 @@ The scoreboard is never stored separately: every ball carries the innings totals
 - **Commentary:** the prompt holds only the ball's result and the names involved. The reply must be one short line that fits the result, with no digits, other names, fielders, or mention of the score, over or innings; otherwise a stored AI line or a deterministic template line is used. It is generated after the ball is broadcast and arrives as a separate `commentary` message, so a slow or failing LLM cannot delay a ball.
 - **Ask the match:** rule-based intent router (LLM only as a fallback classifier) → SQL facts → an answer string built in code from those facts. The optional LLM rewrite is accepted only if it introduces no number that is not in the draft. Anything outside the supported intents gets a fixed refusal, and answers never repeat the user's text, so prompt injection has nothing to grab.
 
+## Scaling out, push and offline
+
+- **Redis bus (G1).** `realtime/bus.js` has two implementations of the same three methods: `InProcessBus` and `RedisBus`. With `REDIS_URL` set, every message (balls, chat, leaderboard) goes through Redis pub/sub, even for the instance that produced it, so each instance delivers it exactly once to its own sockets. Only one instance may run the simulator (`SIM_ENABLED=false` on the others). Built and tested with two instances locally; **off on the live deployment** until `REDIS_URL` is set there.
+- **Wicket push.** A browser subscribes with its push endpoint (only the big browser vendors' push hosts are accepted). When a wicket ball is stored the server sends a web-push message signed with VAPID keys, so the alert shows even with the tab closed. Without `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` the feature is a no-op and the page shows in-page alerts instead. The keys live only in the host's environment, never in the repository.
+- **Offline.** A service worker keeps the app shell, and the client saves the last scorecard on the device, so an offline phone still shows the last known scorecard with an "offline" banner. When the network returns, the normal `since=<seq>` replay fills the gap.
+- **Security and design.** What is enforced and what is left open is in [SECURITY.md](SECURITY.md); the UI decisions are in [DESIGN.md](DESIGN.md).
+
+## Testing
+
+`server/test` holds contract tests that boot the real Express app against Postgres (health, auth and roles, matches and replay, WebSocket replay and 50 concurrent clients, predictions, chat, Ask guardrails with a fake LLM) plus unit tests for scoring, scorecard maths, moderation and the line bank. `client/test` covers the reducer, insights, offline cache and push helpers. GitHub Actions runs both on every push and pull request.
+
 ## Trade-offs
 
 | Decision | Why | Cost |
@@ -74,6 +92,7 @@ The scoreboard is never stored separately: every ball carries the innings totals
 | Simulator state rebuilt from rows each ball | restart-safe, no drift (≤120 rows) | an extra query per ball |
 | Plain `ws` + JSON, not Socket.IO | the contract expects plain messages at `/ws` | rooms/heartbeats hand-rolled (small) |
 | In-memory rate limiter | simple | per instance; Redis `INCR` needed when scaled out |
+| Reused AI commentary lines (`COMMENTARY_MODE=bank`) | Groq's free plan allows about 100 requests a day, far fewer than one per ball | lines repeat; set `COMMENTARY_MODE=live` on a paid plan for a fresh line each ball |
 | Free Render tier | cheap demo | sleeps after 15 min idle, which pauses the simulator: use an uptime pinger on `/api/health` |
 | Overs are 0-based in the API | matches scorecard notation (`0.1` = first ball) | UI shows `over + 1` |
 
