@@ -15,8 +15,7 @@ Three more simulated matches (`harbour-deccan`, `monsoon-thar`, `coastal-valley`
 
 | Dashboard | Match centre | Scorecard | Predict |
 |---|---|---|---|
-| <img width="200" alt="image" src="https://github.com/user-attachments/assets/71b60b52-a103-4e81-b3d0-5aa673f3b1d4" />
- | <img src="docs/screenshots/04-scorecard.jpg" width="200" alt="Batting and bowling scorecard"> | <img src="docs/screenshots/05-predict.jpg" width="200" alt="Predict the next over"> |
+| <img src="docs/screenshots/01-dashboard.jpg" width="200" alt="Dashboard of live matches"> | <img src="docs/screenshots/03-match-live.jpg" width="200" alt="Live scoreboard and video"> | <img src="docs/screenshots/04-scorecard.jpg" width="200" alt="Batting and bowling scorecard"> | <img src="docs/screenshots/05-predict.jpg" width="200" alt="Predict the next over"> |
 
 | Fan chat | Ask the match | Leaderboard | Profile |
 |---|---|---|---|
