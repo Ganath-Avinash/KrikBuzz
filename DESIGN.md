@@ -20,7 +20,7 @@ Not built on purpose, because the app has no data behind them: coins and betting
 Team colours live in `client/src/teams.js`; all take white text at AA contrast. Ball outcomes keep their own colours (four blue, six gold, wicket red).
 
 ## Typography
-- **Archivo Variable** (width axis): wide and heavy for headings and team names, condensed for scores.
+- **Plus Jakarta Sans Variable**: bold geometric headings, team names and scores (tabular figures). Body text stays Inter.
 - **Inter Variable** for body and UI text. Sentence case. Tabular figures on numbers.
 - Fonts are bundled (`@fontsource-variable`); no third-party request at runtime.
 
