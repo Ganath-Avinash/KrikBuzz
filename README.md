@@ -34,7 +34,9 @@ Security controls, and what is deliberately left open, are listed in [SECURITY.m
 | M6b | "Ask the match" from stored data, refuses what the data cannot answer | Done |
 | M7 | Responsive mobile-first UI, loading / empty / error states, keyboard + screen-reader basics | Done (axe-core clean) |
 | G2 | Innings summary with 3 highlights when an innings ends | Done |
-| G1 / Bonus | Redis scale-out, push / PWA / voice | Not built (the `Bus` interface is ready for Redis pub/sub) |
+| Bonus | Offline scorecard | Built: a service worker keeps the app available and the last scorecard is saved on the device, with an "offline" banner |
+| Bonus | Voice questions | Built: mic button on Ask (browser speech recognition, Chrome/Edge) and optional read-aloud; no audio reaches our server |
+| G1 / Bonus | Redis scale-out, wicket push notifications | Not built yet (the `Bus` interface is ready for Redis pub/sub) |
 
 ## Run it locally
 

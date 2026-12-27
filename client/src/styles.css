@@ -328,3 +328,4 @@ ul.plain { display: grid; } ul.plain li { padding: 10px 0; border-top: 1px solid
   .logo { font-size: 1.05rem; gap: 6px; } .logo svg { width: 24px; height: 24px; }
   .nav-in { gap: 8px; } .nav-auth { gap: 2px; } .nav .btn.sm { padding-inline: 10px; }
 }
+.btn.on { border-color: var(--accent); color: var(--accent-text); }
