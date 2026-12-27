@@ -11,7 +11,7 @@ flowchart LR
   subgraph API["Render web service (Node 22, Express + ws)"]
     REST[REST routes: auth, matches, predictions, chat, ask]
     HUB[WS Hub: rooms by matchId]
-    BUS[(Bus: in-process today, Redis pub/sub next)]
+    BUS[(Bus: in-process, or Redis pub/sub when REDIS_URL is set)]
     SIM[Simulator: demo 1 ball / 3 s, three more matches 1 ball / 6 s, loops]
     COM[Commentary worker]
     MOD[Moderation]
