@@ -81,7 +81,7 @@ export default function Landing({ live, auth }) {
       <section className="wrap final">
         <h2 className="sec-h">The match is on.</h2>
         <div className="cta center">
-          <Link to="/match" className="btn primary lg">Open the match centre</Link>
+          <Link to="/match" className="btn primary lg">Open the watch centre</Link>
           {!auth.user && <Link to="/login" className="btn quiet lg">Log in</Link>}
         </div>
       </section>

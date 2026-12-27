@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { MATCH_ID } from '../config.js';
 import { Link, navigate } from '../router.jsx';
-import { Empty, ErrorBox, Skeleton } from '../components/Bits.jsx';
+import { Empty, ErrorBox, Icon, Skeleton } from '../components/Bits.jsx';
+import { Ring } from '../components/Charts.jsx';
+import { predictionStats } from '../insights.js';
 
 // Fan dashboard. Everything here comes from two endpoints: my predictions and the leaderboard (with `me`).
 export default function Me({ live, auth }) {
@@ -23,14 +25,13 @@ export default function Me({ live, auth }) {
 
   if (!user) return null;
   const list = preds?.predictions ?? [];
-  const scored = list.filter((p) => p.points !== null);
-  const hits = scored.filter((p) => p.points === 10).length;
-  const near = scored.filter((p) => p.points === 3).length;
+  const { scored, hits, near, accuracy, milestones } = predictionStats(list);
   const me = board?.me;
 
   return (
     <div className="wrap sec">
       <h1 id="page-h">Hi {user.name.split(' ')[0]}</h1>
+      <p className="lead">Your points and predictions for the current match.</p>
       {error && <ErrorBox message={error} onRetry={load} />}
       {!error && !preds && <div className="card"><Skeleton lines={3} label="Loading your stats" /></div>}
       {preds && (
@@ -39,9 +40,18 @@ export default function Me({ live, auth }) {
             <div className="kpi"><dt>Points</dt><dd>{me?.points ?? 0}</dd></div>
             <div className="kpi"><dt>Rank</dt><dd>{me?.rank ? `#${me.rank}` : '–'}</dd></div>
             <div className="kpi"><dt>Predictions this match</dt><dd>{list.length}</dd></div>
-            <div className="kpi"><dt>Right bucket</dt><dd>{hits}<span className="muted"> of {scored.length}</span></dd></div>
+            <div className="kpi"><dt>Right bucket</dt><dd>{hits}<span className="muted"> of {scored}</span></dd></div>
           </dl>
           <div className="dash-cols">
+            <section className="card acc" aria-labelledby="acc-h">
+              <h2 className="h" id="acc-h">Prediction accuracy</h2>
+              <Ring percent={accuracy} label={accuracy === null ? 'No scored predictions yet' : `${accuracy} percent of scored predictions hit the right bucket`} />
+              <p className="muted sm-text">{scored === 0 ? 'Scored once an over ends.' : `${hits} right, ${near} one bucket off, ${scored - hits - near} missed.`}</p>
+              <h3 className="h3">Milestones</h3>
+              <ul className="plain miles">{milestones.map((m) => (
+                <li key={m.id} className={m.done ? 'done' : ''}><Icon name={m.done ? 'check' : 'target'} size={18} /><span>{m.label}</span><span className="sr-only">{m.done ? ' (done)' : ' (not yet)'}</span></li>
+              ))}</ul>
+            </section>
             <section className="card" aria-labelledby="open-h">
               <h2 className="h" id="open-h">Next over</h2>
               {preds.open ? (

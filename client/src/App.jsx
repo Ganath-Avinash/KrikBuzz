@@ -5,6 +5,8 @@ import { Link, navigate, useLocation } from './router.jsx';
 import Landing from './pages/Landing.jsx';
 import Auth from './pages/Auth.jsx';
 import Match from './pages/Match.jsx';
+import Insights from './pages/Insights.jsx';
+import PredictHub from './pages/PredictHub.jsx';
 import Me from './pages/Me.jsx';
 import Admin from './pages/Admin.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -16,7 +18,7 @@ function ThemeToggle() {
     const next = theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('krikbuzz.theme', next); } catch { /* private mode: the choice just won't persist */ }
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', next === 'dark' ? '#0a0f0d' : '#f6f7f6');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', next === 'dark' ? '#0b1224' : '#f4f6fb');
     setTheme(next);
   };
   return (
@@ -44,68 +46,66 @@ export default function App() {
   const page = path === '/' ? <Landing live={live} auth={auth} />
     : path === '/login' || path === '/signup' ? <Auth mode={path === '/login' ? 'login' : 'signup'} auth={auth} live={live} next={new URLSearchParams(search).get('next')} />
     : path === '/match' ? <Match live={live} auth={auth} />
+    : path === '/insights' ? <Insights live={live} auth={auth} />
+    : path === '/predict' ? <PredictHub live={live} auth={auth} />
     : path === '/me' ? <Me live={live} auth={auth} />
     : path === '/admin' ? <Admin live={live} auth={auth} />
     : <NotFound />;
 
   const bare = path === '/login' || path === '/signup';
+  const NAV = [['/', 'Home', 'home'], ['/match', 'Watch', 'live'], ['/insights', 'Insights', 'chart'], ['/predict', 'Predict', 'target'], ['/me', 'Profile', 'user']];
+  const items = user?.role === 'admin' ? [...NAV, ['/admin', 'Admin', 'shield']] : NAV;
+  const navLinks = (cls) => items.map(([to, label, icon]) => (
+    <Link key={to} to={to} className={cls} aria-current={path === to ? 'page' : undefined}><Icon name={icon} />{label}</Link>
+  ));
   return (
-    <>
+    <div className={`shell ${bare ? 'bare' : ''}`}>
       <a className="skip" href="#main">Skip to content</a>
-      <header className="nav">
-        <div className="wrap nav-in">
-          <Link to="/" className="logo-link" aria-label="Krikbuzz Live, home"><Logo /></Link>
-          <nav aria-label="Main" className="nav-links">
-            <Link to="/match" aria-current={path === '/match' ? 'page' : undefined}>Match centre</Link>
-            {user && <Link to="/me" aria-current={path === '/me' ? 'page' : undefined}>My predictions</Link>}
-            {user?.role === 'admin' && <Link to="/admin" aria-current={path === '/admin' ? 'page' : undefined}>Admin</Link>}
-          </nav>
-          <div className="nav-auth">
-            <ThemeToggle />
-            {user ? (
-              <>
-                <span className="who" title={user.email}>{user.name}{user.role === 'admin' && <b className="tag">admin</b>}</span>
-                <button className="btn quiet sm" onClick={logout}>Log out</button>
-              </>
-            ) : !bare && (
-              <>
-                <Link to="/login" className="btn quiet sm hide-m">Log in</Link>
-                <Link to="/signup" className="btn primary sm">Sign up</Link>
-              </>
-            )}
+      {!bare && <nav className="rail" aria-label="Main">{navLinks('rail-link')}</nav>}
+      <div className="stage">
+        <header className="nav">
+          <div className="nav-in">
+            <Link to="/" className="logo-link" aria-label="Krikbuzz Live, home"><Logo /></Link>
+            <span className={`status top-status ${live.state.conn === 'live' ? 'ok' : 'warn'}`} role="status"><i aria-hidden="true" />{live.state.conn === 'live' ? 'Live' : live.state.conn === 'reconnecting' ? 'Reconnecting' : 'Connecting'}</span>
+            <div className="nav-auth">
+              <ThemeToggle />
+              {user ? (
+                <>
+                  <span className="who" title={user.email}>{user.name}{user.role === 'admin' && <b className="tag">admin</b>}</span>
+                  <button className="btn quiet sm" onClick={logout}>Log out</button>
+                </>
+              ) : !bare && (
+                <>
+                  <Link to="/login" className="btn quiet sm hide-m">Log in</Link>
+                  <Link to="/signup" className="btn primary sm">Sign up</Link>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      </header>
-      <main id="main">{page}</main>
-      {!bare && (
-        <nav className="bottom" aria-label="App">
-          <Link to="/" aria-current={path === '/' ? 'page' : undefined}><Icon name="home" />Home</Link>
-          <Link to="/match" aria-current={path === '/match' ? 'page' : undefined}><Icon name="live" />Live</Link>
-          <Link to="/me" aria-current={path === '/me' ? 'page' : undefined}><Icon name="target" />Predictions</Link>
-          {user?.role === 'admin'
-            ? <Link to="/admin" aria-current={path === '/admin' ? 'page' : undefined}><Icon name="shield" />Admin</Link>
-            : !user && <Link to="/login"><Icon name="user" />Log in</Link>}
-        </nav>
-      )}
-      {!bare && path !== '/match' && (
-        <footer className="foot">
-          <div className="wrap foot-in">
-            <Logo />
-            <p className="muted sm-text">Krikbuzz Live is a demo build: the match is simulated, one ball every 3 seconds.</p>
-            <nav aria-label="Footer"><Link to="/match">Match centre</Link><Link to="/login">Log in</Link><Link to="/signup">Sign up</Link>
-              <a href="https://github.com/Ganath-Avinash/KrikBuzz" rel="noreferrer">Source</a></nav>
-          </div>
-        </footer>
-      )}
-    </>
+        </header>
+        <main id="main">{page}</main>
+        {!bare && path !== '/match' && (
+          <footer className="foot">
+            <div className="wrap foot-in">
+              <p className="muted sm-text">Prototype. The match is simulated, one ball every 3 seconds, by our simulation engine.</p>
+              <nav aria-label="Footer"><Link to="/login">Log in</Link><Link to="/signup">Sign up</Link>
+                <a href="https://github.com/Ganath-Avinash/KrikBuzz" rel="noreferrer">Source</a></nav>
+            </div>
+          </footer>
+        )}
+      </div>
+      {!bare && <nav className="bottom" aria-label="App">{navLinks('')}</nav>}
+    </div>
   );
 }
 
 const TITLES = {
   '/': 'Krikbuzz Live: every ball, the second it is bowled',
-  '/match': 'Match centre · Krikbuzz Live',
+  '/match': 'Watch centre · Krikbuzz Live',
+  '/insights': 'Match insights · Krikbuzz Live',
+  '/predict': 'Predict the next over · Krikbuzz Live',
   '/login': 'Log in · Krikbuzz Live',
   '/signup': 'Sign up · Krikbuzz Live',
-  '/me': 'My predictions · Krikbuzz Live',
+  '/me': 'Profile · Krikbuzz Live',
   '/admin': 'Admin · Krikbuzz Live',
 };
