@@ -18,7 +18,7 @@ function ThemeToggle() {
     const next = theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('krikbuzz.theme', next); } catch { /* private mode: the choice just won't persist */ }
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', next === 'dark' ? '#0d1a4a' : '#14288a');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', next === 'dark' ? '#0a0f1f' : '#f2f4f9');
     setTheme(next);
   };
   return (
@@ -75,19 +75,22 @@ export default function App() {
     <div className={`shell ${bare ? 'bare' : ''}`}>
       <a className="skip" href="#main">Skip to content</a>
       <header className="nav">
-        <div className="wrap nav-in">
+        <div className="nav-in">
           <Link to="/" className="logo-link" aria-label="Krikbuzz Live, home"><Logo /></Link>
-          {!bare && <nav className="nav-links" aria-label="Main">{navLinks()}</nav>}
+          <nav className="nav-links" aria-label="Main">{navLinks()}</nav>
           <div className="nav-auth">
             <ThemeToggle />
             {user ? (
               <>
-                <span className="who" title={user.email}>{user.name}{user.role === 'admin' && <b className="tag">admin</b>}</span>
-                <button className="btn glass sm" onClick={logout}>Log out</button>
+                <Link to="/me" className="who" title={user.email}>
+                  <span className="who-dot" aria-hidden="true">{[...user.name.trim()][0]?.toUpperCase()}</span>
+                  <span className="who-name">{user.name}</span>{user.role === 'admin' && <b className="tag">admin</b>}
+                </Link>
+                <button className="btn quiet sm hide-m" onClick={logout}>Log out</button>
               </>
             ) : !bare && (
               <>
-                <Link to="/login" className="btn glass sm hide-m">Log in</Link>
+                <Link to="/login" className="btn quiet sm hide-m">Log in</Link>
                 <Link to="/signup" className="btn primary sm">Sign up</Link>
               </>
             )}
