@@ -2,7 +2,7 @@
 export function Logo() {
   return (
     <span className="logo">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="var(--accent)" /><path d="M6 8.5c5.5 3.2 5.5 9.8 0 13M24 8.5c-5.5 3.2-5.5 9.8 0 13" fill="none" stroke="var(--accent-ink)" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 2.7" /></svg>
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="var(--brand-red)" /><path d="M6 8.5c5.5 3.2 5.5 9.8 0 13M24 8.5c-5.5 3.2-5.5 9.8 0 13" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 2.7" /></svg>
       <span>Krikbuzz <b>Live</b></span>
     </span>
   );
