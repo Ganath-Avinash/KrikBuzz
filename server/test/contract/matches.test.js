@@ -96,3 +96,18 @@ test('extra matches: the list carries a live summary, and finished loops are pru
   assert.equal(m.live.innings[0].innings, 1);
   assert.equal(m.live.recent.length, 1);
 });
+
+test('innings summary appears once an innings has ended, with three highlights', async () => {
+  const { seedMatches } = await import('../../src/matches/repo.js');
+  await seedMatches(t.pool);
+  const id = 'coastal-valley';
+  assert.deepEqual((await t.api('GET', `/api/matches/${id}/summary`)).body, { summaries: [] });
+  let ended = false;
+  while (!ended) ended = (await t.simulator.step(id)).inningsEnd;
+  const r = await t.api('GET', `/api/matches/${id}/summary`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.summaries.length, 1);
+  assert.equal(r.body.summaries[0].highlights.length, 3);
+  assert.equal(r.body.summaries[0].source, 'template'); // no LLM key in tests
+  assert.equal((await t.api('GET', '/api/matches/nope/summary')).status, 404);
+});

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, session } from '../api.js';
 import { Link, navigate } from '../router.jsx';
 import Crest from '../components/Crest.jsx';
+import { PHOTO } from '../photo.js';
 
 const DEMO = { email: 'fan@krikbuzz.test', password: 'FanPass123' };
 
@@ -42,10 +43,14 @@ export default function Auth({ mode, auth, next }) {
 
   return (
     <div className="auth">
-      <aside className="auth-side art" style={{ '--a': '#0b7a55', '--b': '#b8480a' }} aria-label="About accounts">
-        <div className="auth-crests" aria-hidden="true">{['Krik Kings', 'Buzz Blazers', 'Harbour Hawks', 'Thar Tigers'].map((t) => <Crest key={t} team={t} size={72} />)}</div>
-        <p className="side-h">Call the next over before it&rsquo;s bowled.</p>
-        <p>Pick how many runs it will bring, score points and see your name climb each match&rsquo;s leaderboard.</p>
+      <aside className={`auth-side art ${PHOTO ? 'photo' : ''}`} style={{ '--a': '#0b7a55', '--b': '#b8480a' }} aria-label="About accounts">
+        {PHOTO && <img src={PHOTO.src} alt={PHOTO.alt} style={{ objectPosition: PHOTO.focus }} />}
+        <div className="auth-copy">
+          {!PHOTO && <div className="auth-crests" aria-hidden="true">{['Krik Kings', 'Buzz Blazers', 'Harbour Hawks', 'Thar Tigers'].map((t) => <Crest key={t} team={t} size={72} />)}</div>}
+          <p className="side-h">Call the next over before it&rsquo;s bowled.</p>
+          <p>Pick how many runs it will bring, score points and see your name climb each match&rsquo;s leaderboard.</p>
+          {PHOTO && <p className="credit">Photo: <a href={PHOTO.page} rel="noreferrer">{PHOTO.credit}</a></p>}
+        </div>
       </aside>
       <section className="auth-main" aria-labelledby="page-h">
         <form onSubmit={submit} noValidate className="auth-form">
@@ -60,7 +65,7 @@ export default function Auth({ mode, auth, next }) {
           <div className="field"><label htmlFor="f-password">Password</label>
             <div className="pw">
               <input id="f-password" type={show ? 'text' : 'password'} value={form.password} onChange={set('password')} autoComplete={signup ? 'new-password' : 'current-password'} {...bad('password')} />
-              <button type="button" className="btn quiet sm" onClick={() => setShow(!show)} aria-pressed={show}>{show ? 'Hide' : 'Show'}</button>
+              <button type="button" className="pw-toggle" onClick={() => setShow(!show)} aria-pressed={show} aria-label="Show password">{show ? 'Hide' : 'Show'}</button>
             </div>
             {signup && !errors.password && <p className="hint">At least 8 characters.</p>}{err('password')}</div>
           {formError && <p className="form-err" role="alert">{formError}</p>}

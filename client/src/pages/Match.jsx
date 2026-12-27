@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { navigate } from '../router.jsx';
 import ScoreBand from '../components/ScoreBand.jsx';
 import OnField from '../components/OnField.jsx';
+import Summary from '../components/Summary.jsx';
 import MatchPicker from '../components/MatchPicker.jsx';
 import Feed from '../components/Feed.jsx';
 import Stats from '../components/Stats.jsx';
@@ -78,6 +79,7 @@ export default function Match({ live, auth }) {
             <StreamPlayer state={state} />
             <CatchUp state={state} dispatch={dispatch} />
             <OnField state={state} />
+            <Summary state={state} />
             {wide
               ? <Tabs id="l" label="Match feed" tabs={LEFT} value={left} onChange={setLeft} panels={panels} />
               : <Tabs id="a" label="Match sections" tabs={[...LEFT, ...RIGHT]} value={all} onChange={setAll} panels={panels} />}

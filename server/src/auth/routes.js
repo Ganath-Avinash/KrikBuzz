@@ -64,13 +64,14 @@ export function authRoutes({ pool, config, auth }) {
   return r;
 }
 
-// Creates the admin account from env on boot (idempotent; also repairs the role).
+// Creates the admin account from env on boot (idempotent). The role and password always follow the env,
+// so changing ADMIN_PASSWORD and redeploying really does change the login.
 export async function seedAdmin(pool, config) {
   if (!config.adminEmail || !config.adminPassword) return;
   const hash = await hashPassword(config.adminPassword);
   await pool.query(
     `INSERT INTO users(email,name,password_hash,role) VALUES ($1,'Admin',$2,'admin')
-     ON CONFLICT (email) DO UPDATE SET role='admin'`, [config.adminEmail, hash]);
+     ON CONFLICT (email) DO UPDATE SET role='admin', password_hash=EXCLUDED.password_hash`, [config.adminEmail, hash]);
 }
 
 // Demo/test fan so reviewers can log in without signing up. Only when SEED_DEMO_FAN=true.

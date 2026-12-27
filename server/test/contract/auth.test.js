@@ -53,3 +53,11 @@ test('roles enforced on the server: none=401, fan=403, admin=200', async () => {
 test('forged / garbage tokens are rejected', async () => {
   assert.equal((await t.api('GET', '/api/auth/me', { token: 'abc.def.ghi' })).status, 401);
 });
+
+test('the admin password follows the environment on the next boot', async () => {
+  const { seedAdmin } = await import('../../src/auth/routes.js');
+  await seedAdmin(t.pool, { adminEmail: 'admin@test.dev', adminPassword: 'a-new-password-1' });
+  assert.equal((await t.api('POST', '/api/auth/login', { body: { email: 'admin@test.dev', password: 'a-new-password-1' } })).status, 200);
+  assert.equal((await t.api('POST', '/api/auth/login', { body: { email: 'admin@test.dev', password: 'admin-pass-123' } })).status, 401);
+  await seedAdmin(t.pool, { adminEmail: 'admin@test.dev', adminPassword: 'admin-pass-123' });
+});

@@ -33,7 +33,8 @@ Security controls, and what is deliberately left open, are listed in [SECURITY.m
 | M6a | One AI commentary line per ball, from ball data only, never blocks the feed | Done (template fallback) |
 | M6b | "Ask the match" from stored data, refuses what the data cannot answer | Done |
 | M7 | Responsive mobile-first UI, loading / empty / error states, keyboard + screen-reader basics | Done (axe-core clean) |
-| G1 / G2 / Bonus | Redis scale-out, innings summary, push / PWA / voice | Not built (the `Bus` interface is ready for Redis pub/sub) |
+| G2 | Innings summary with 3 highlights when an innings ends | Done |
+| G1 / Bonus | Redis scale-out, push / PWA / voice | Not built (the `Bus` interface is ready for Redis pub/sub) |
 
 ## Run it locally
 
@@ -83,6 +84,7 @@ Contract tests cover health, auth and roles, matches and replay, WebSocket repla
 | `WS /ws?matchId=<id>&since=<seq>` | JSON messages: `ball` (increasing `seq`), plus `commentary`, `over_result`, `leaderboard`, `chat` |
 | `POST /api/matches/:id/predictions` | `{innings, over, bucket}`; 201, 409 duplicate, 423 locked. `over` is 0-based |
 | `GET /api/matches/:id/leaderboard` | `{ leaderboard: [...], me }` |
+| `GET /api/matches/:id/summary` | `{ summaries: [...] }` for finished innings: a short text and three highlights |
 | `POST /api/matches/:id/chat` | `{text}`; 201, 422 blocked, 429 rate limited |
 | `POST /api/matches/:id/ask` | `{question}` -> `{ answer }` |
 | `POST /api/matches/:id/simulate` | admin only (401 / 403 otherwise); `{balls: 1-30}` |
