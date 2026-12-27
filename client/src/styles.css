@@ -329,3 +329,4 @@ ul.plain { display: grid; } ul.plain li { padding: 10px 0; border-top: 1px solid
   .nav-in { gap: 8px; } .nav-auth { gap: 2px; } .nav .btn.sm { padding-inline: 10px; }
 }
 .btn.on { border-color: var(--accent); color: var(--accent-text); }
+.alerts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }

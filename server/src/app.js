@@ -10,6 +10,8 @@ import { createModerator } from './chat/moderation.js';
 import { createGroq } from './ai/groq.js';
 import { askRoutes } from './ai/routes.js';
 import { summaryRoutes } from './ai/summary.js';
+import { pushRoutes } from './push/routes.js';
+import { createPush } from './push/service.js';
 import { errorHandler } from './util/errors.js';
 import { rejectNullBytes } from './util/validate.js';
 
@@ -18,6 +20,7 @@ export function createApp(ctx) {
   const { config } = ctx;
   const auth = authMiddleware(ctx);
   const groq = ctx.groq ?? createGroq({ apiKey: config.groqApiKey, model: config.groqModel });
+  const push = ctx.push ?? createPush({ pool: ctx.pool, config });
   const limiter = ctx.limiter ?? new RateLimiter({ limit: 5, windowMs: 10_000 });
   setInterval(() => limiter.sweep(), 60_000).unref();
   const app = express();
@@ -39,6 +42,7 @@ export function createApp(ctx) {
   app.use('/api/matches', predictionRoutes({ ...ctx, auth }));
   app.use('/api/matches', askRoutes({ ...ctx, auth, groq }));
   app.use('/api/matches', summaryRoutes({ ...ctx, groq }));
+  app.use('/api/push', pushRoutes({ ...ctx, push }));
   app.use('/api/matches', chatRoutes({ ...ctx, auth, limiter, moderate: createModerator({ groq }) }));
 
   // Kept as a tiny role-check probe used by the contract tests.
@@ -46,5 +50,5 @@ export function createApp(ctx) {
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use(errorHandler);
-  return { app, auth, groq, limiter };
+  return { app, auth, groq, limiter, push };
 }

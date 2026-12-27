@@ -11,6 +11,7 @@ import Leaderboard from '../components/Leaderboard.jsx';
 import Chat from '../components/Chat.jsx';
 import Ask from '../components/Ask.jsx';
 import Scorecard from '../components/Scorecard.jsx';
+import WicketAlerts from '../components/WicketAlerts.jsx';
 import Tabs from '../components/Tabs.jsx';
 import StreamPlayer from '../components/StreamPlayer.jsx';
 import { Chip, ErrorBox, Skeleton, describe } from '../components/Bits.jsx';
@@ -79,6 +80,7 @@ export default function Match({ live, auth }) {
             <StreamPlayer state={state} />
             {offlineCopy && <div className="banner warn" role="status"><b>You're offline.</b> Showing the scorecard saved at {new Date(offlineCopy.savedAt).toLocaleTimeString()}. It updates by itself when you're back online.</div>}
             <CatchUp state={state} dispatch={dispatch} />
+            <WicketAlerts state={state} />
             <OnField state={state} />
             <Summary state={state} />
             {wide

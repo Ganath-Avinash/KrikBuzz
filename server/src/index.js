@@ -25,9 +25,9 @@ const groq = createGroq({ apiKey: config.groqApiKey, model: config.groqModel });
 // Separate model, so per-ball commentary cannot use up the quota that moderation and Ask need.
 const commentaryGroq = createGroq({ apiKey: config.groqApiKey, model: config.groqCommentaryModel });
 const bank = createLineBank({ pool, groq }); // bigger model: these lines are written once and reused
-const { app } = createApp({ pool, config, simulator, bus, groq });
+const { app, push } = createApp({ pool, config, simulator, bus, groq });
 const server = http.createServer(app);
-const realtime = setupRealtime(server, { pool, simulator, bus, groq: commentaryGroq, bank, commentaryMode: config.commentaryMode });
+const realtime = setupRealtime(server, { pool, simulator, bus, groq: commentaryGroq, bank, commentaryMode: config.commentaryMode, push });
 bank.start().catch((e) => console.error('line bank failed to start', e.message)); // not awaited: templates cover until it fills
 server.listen(config.port, () => console.log(`Krikbuzz API listening on :${config.port}`));
 for (const m of CATALOG) simulator.start(m.id, config.ballMs * m.pace); // always live, each loops forever

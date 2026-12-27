@@ -20,3 +20,17 @@ self.addEventListener('fetch', (e) => {
     return r;
   })));
 });
+
+// Web push: the server sends a small JSON message when a wicket falls.
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data.json(); } catch { /* ignore */ }
+  e.waitUntil(self.registration.showNotification(d.title || 'Krikbuzz Live', { body: d.body || '', tag: d.tag, data: { url: d.url || '/' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const open = cs.find((c) => new URL(c.url).pathname === url);
+    return open ? open.focus() : self.clients.openWindow(url);
+  }));
+});
