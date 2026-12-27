@@ -21,7 +21,7 @@ Three more simulated matches (`harbour-deccan`, `monsoon-thar`, `coastal-valley`
 |---|---|---|---|
 | <img src="docs/screenshots/06-chat.jpg" width="200" alt="Fan chat"> | <img src="docs/screenshots/07-ask.jpg" width="200" alt="Ask the match answering from stored data"> | <img src="docs/screenshots/08-leaderboard.jpg" width="200" alt="Prediction leaderboard"> | <img src="docs/screenshots/02-login.jpg" width="200" alt="Log in"> |
 
-The screenshots are taken from the live site by [`docs/take-screenshots.js`](docs/take-screenshots.js). The sample video is left out of them because the video host is not reachable from the machine that took them; on the site it plays muted and looped, with a note that it is a prototype stand-in for a real stream.
+The screenshots are taken from the live site by [`docs/take-screenshots.js`](docs/take-screenshots.js). The match-centre screenshot (`03-match-live.jpg`) is added by hand because it shows the sample video, which plays muted and looped with a note that it is a prototype stand-in for a real stream.
 
 ## How it works
 

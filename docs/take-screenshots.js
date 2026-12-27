@@ -31,7 +31,7 @@ const OUT = path.join(__dirname, 'screenshots');
   await page.goto(`${BASE}/match/demo`, { waitUntil: 'networkidle' });
   await page.addStyleTag({ content: '.stream iframe, .stream video { display: none !important } body { padding-bottom: 600px }' });
   await page.waitForTimeout(3500);
-  await shot('03-match-live');
+  // 03-match-live.jpg is added by hand (it needs the real sample video), so it is not overwritten here.
   await tab('Scorecard'); await shot('04-scorecard');
   await tab('Predict');
   // The demo loops, so wait (up to ~2 min) for a moment when an over is open for predictions.
