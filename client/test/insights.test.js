@@ -45,10 +45,13 @@ test('prediction stats and milestones', () => {
 
 import { youtubeEmbed } from '../src/config.js';
 test('only YouTube links become embeds', () => {
-  const want = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&playsinline=1';
+  const want = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&playsinline=1&mute=1&enablejsapi=1';
   assert.equal(youtubeEmbed('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), want);
   assert.equal(youtubeEmbed('https://youtu.be/dQw4w9WgXcQ'), want);
   assert.equal(youtubeEmbed('https://www.youtube.com/live/dQw4w9WgXcQ'), want);
+  const from = (n) => want.replace('&mute=1', `&start=${n}&mute=1`);
+  assert.equal(youtubeEmbed('https://youtu.be/dQw4w9WgXcQ?t=120'), from(120));
+  assert.equal(youtubeEmbed('https://youtu.be/dQw4w9WgXcQ?t=90s', { autoplay: true }), `${from(90)}&autoplay=1`);
   assert.equal(youtubeEmbed('https://evil.example/watch?v=dQw4w9WgXcQ'), null);
   assert.equal(youtubeEmbed('javascript:alert(1)'), null);
   assert.equal(youtubeEmbed(''), null);

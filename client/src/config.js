@@ -10,11 +10,15 @@ export function wsUrl(matchId, since) {
   return u.toString();
 }
 
-// The video in the watch centre is a stand-in for a real broadcast. Set VITE_STREAM_URL to a YouTube link
-// whose owner allows embedding. Only YouTube links are accepted; anything else shows the placeholder.
-export const STREAM_URL = import.meta.env?.VITE_STREAM_URL || '';
+// The video in the match centre is a stand-in for a real broadcast. It starts two minutes in, where play is under
+// way. Set VITE_STREAM_URL to another YouTube link (add ?t=seconds to choose where it starts) to replace it.
+// Only YouTube links are accepted; anything else shows the placeholder.
+export const STREAM_URL = import.meta.env?.VITE_STREAM_URL || 'https://youtu.be/cn55pi-W-ao?t=120';
 
-export function youtubeEmbed(url) {
+// YouTube's own `loop` option restarts from 0:00, so looping is done by seeking back to this second.
+export const startSecond = (src) => Number(new URL(src).searchParams.get('start') || 0);
+
+export function youtubeEmbed(url, { autoplay = false } = {}) {
   let u;
   try { u = new URL(url); } catch { return null; }
   const host = u.hostname.replace(/^www\./, '');
@@ -24,5 +28,7 @@ export function youtubeEmbed(url) {
     id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:embed|live|shorts)\/([\w-]{11})/) || [])[1] || null;
   }
   if (!id || !/^[\w-]{11}$/.test(id)) return null;
-  return `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`;
+  const start = parseInt(u.searchParams.get('t') || u.searchParams.get('start') || '', 10); // "120" or "120s"
+  // Always starts muted. `enablejsapi` lets the player report the end, so it can loop back to the start point.
+  return `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1${start > 0 ? `&start=${start}` : ''}&mute=1&enablejsapi=1${autoplay ? '&autoplay=1' : ''}`;
 }
