@@ -48,18 +48,25 @@ test('commentary: grounded LLM line is kept; hallucinated line is replaced by th
   ws.on('message', (d) => { const m = JSON.parse(d); if (m.type === 'commentary') seen.push(m); });
   await new Promise((r) => ws.on('open', r));
 
+  // Three balls, because a scoring no-ball always uses the template.
+  fake.reply = () => { const f = JSON.parse(fake.calls.at(-1).user); return `Plenty for ${f.dismissed ?? f.batter} to think about here.`; };
+  await simulate(3); await sleep(300);
+  assert.ok(seen.some((m) => m.source === 'ai'));
+
+  // names nobody, so it cannot be tied to this ball
   fake.reply = () => 'A lovely delivery, nicely played.';
   await simulate(1); await sleep(200);
-  assert.equal(seen.at(-1).source, 'ai');
+  assert.equal(seen.at(-1).source, 'template');
 
   fake.reply = () => 'Aarav Nair scored his 99th century today.';
   await simulate(1); await sleep(200);
   assert.equal(seen.at(-1).source, 'template');
   assert.ok(!/99/.test(seen.at(-1).text));
 
-  // the prompt contained only ball fields
+  // the prompt contained only the result and the names: no score, over or innings to misuse
   const prompt = JSON.parse(fake.calls.at(-1).user);
-  assert.deepEqual(Object.keys(prompt).sort(), ['ballInOver', 'batter', 'bowler', 'dismissed', 'extraType', 'extras', 'inningsScore', 'over', 'overs', 'runsOffBat', 'wicket', 'wicketKind']);
+  assert.ok(prompt.outcome);
+  assert.ok(Object.keys(prompt).every((k) => ['outcome', 'batter', 'bowler', 'dismissed'].includes(k)), Object.keys(prompt).join());
   ws.close();
 });
 

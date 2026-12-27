@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLineBank, isUsableLine, KINDS, kindOf } from '../../src/ai/lineBank.js';
+import { createLineBank, isUsableForBall, isUsableLine, outcomeFacts, KINDS, kindOf } from '../../src/ai/lineBank.js';
 
 const ball = (o = {}) => ({ seq: 1, batter: 'Aarav Nair', bowler: 'Zaid Ansari', runs: 0, extraType: null, wicket: false, wicketKind: null, dismissed: null, ...o });
 
@@ -49,4 +49,16 @@ test('keeps nothing when the review call fails, and leaves scoring no-balls to t
   await bank.fill('nb');
   assert.equal(bank.lineFor(ball({ extraType: 'nb' })), 'Zaid Ansari oversteps and that is a no-ball.');
   assert.equal(bank.lineFor(ball({ extraType: 'nb', runs: 4 })), null);
+});
+
+test('fresh lines cannot claim fielders, scores or the end of an over or innings (all seen live)', () => {
+  const caught = ball({ wicket: true, wicketKind: 'caught', dismissed: 'Aarav Nair' });
+  assert.equal(isUsableForBall(caught, 'Aarav Nair is caught by Zaid Ansari, ending the innings at 61/4 after 7.5 overs.'), false);
+  assert.equal(isUsableForBall(caught, 'Caught by the bowler, Aarav Nair is out.'), false);
+  assert.equal(isUsableForBall(caught, 'Aarav Nair is out caught, and Zaid Ansari has the wicket.'), true);
+  const runOut = ball({ wicket: true, wicketKind: 'run out', dismissed: 'Kabir Sethi' });
+  assert.equal(isUsableForBall(runOut, 'Run out of Kabir Sethi by Zaid Ansari.'), false);
+  assert.equal(isUsableForBall(runOut, 'Kabir Sethi is run out and has to go.'), true);
+  assert.deepEqual(outcomeFacts(runOut), { outcome: 'Kabir Sethi was run out (do not credit the bowler)', dismissed: 'Kabir Sethi' });
+  assert.equal(isUsableForBall(ball({ runs: 6 }), 'Aarav Nair smashes a six off Zaid Ansari.'), true);
 });
