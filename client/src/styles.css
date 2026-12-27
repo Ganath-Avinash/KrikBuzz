@@ -292,7 +292,7 @@ ul.plain { display: grid; } ul.plain li { padding: 10px 0; border-top: 1px solid
 
 .hide-m { display: none !important; }
 @media (min-width: 640px) {
-  .hide-m { display: inline-flex !important; }
+  .hide-m { display: inline-flex !important; } .only-m { display: none !important; }
   .kpis { grid-template-columns: repeat(4, 1fr); }
   .how-grid { grid-template-columns: repeat(3, 1fr); }
   .hero .crest { width: 88px; }
