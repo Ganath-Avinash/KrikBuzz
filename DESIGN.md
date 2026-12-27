@@ -33,4 +33,4 @@ Team colours live in `client/src/teams.js`; all take white text at AA contrast. 
 - Buttons 44px high, visible focus ring, pills for filters, underlined tabs.
 
 ## Layout
-Mobile first. Below 820px navigation is a bottom bar; above it, the top bar. The match centre becomes two columns at 1000px: video, over and feed on the left, fan tools on the right.
+Mobile first. A floating frosted capsule holds the header and follows the theme; below 820px navigation is a floating dock at the bottom. Banners and match cards use photos supplied by the repo owner (`client/src/photos.js`), blurred and shaded with the two team colours. The chat is laid out like a stream's live chat. The match centre becomes two columns at 1000px: video, over and feed on the left, fan tools on the right.

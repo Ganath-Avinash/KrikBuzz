@@ -77,10 +77,10 @@ export default function Match({ live, auth }) {
         <MatchPicker current={id} to={(m) => `/match/${m}`} label="Switch match" />
         <div className={wide ? 'mc-cols' : 'mc-one'}>
           <div className="mc-main">
+            <WicketAlerts state={state} />
             <StreamPlayer state={state} />
             {offlineCopy && <div className="banner warn" role="status"><b>You're offline.</b> Showing the scorecard saved at {new Date(offlineCopy.savedAt).toLocaleTimeString()}. It updates by itself when you're back online.</div>}
             <CatchUp state={state} dispatch={dispatch} />
-            <WicketAlerts state={state} />
             <OnField state={state} />
             <Summary state={state} />
             {wide
