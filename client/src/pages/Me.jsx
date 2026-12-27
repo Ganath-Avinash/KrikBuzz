@@ -32,7 +32,7 @@ export default function Me({ live, auth }) {
   return (
     <div className="wrap sec">
       <h1 id="page-h">Hi {user.name.split(' ')[0]}</h1>
-      <p><button type="button" className="btn secondary sm" onClick={auth.logout}>Log out</button></p>
+      <p><button type="button" className="btn secondary sm only-m" onClick={auth.logout}>Log out</button></p>
       <p className="lead">Your points and predictions{live.state.match ? ` for ${live.state.match.teamA} against ${live.state.match.teamB}` : ''}.</p>
       <MatchPicker current={id} to={(m) => `/me?m=${m}`} label="Choose a match" />
       {error && <ErrorBox message={error} onRetry={load} />}
