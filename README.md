@@ -13,13 +13,20 @@ Three more simulated matches (`harbour-deccan`, `monsoon-thar`, `coastal-valley`
 
 ## What it looks like (phone, 390 px wide)
 
-| Dashboard | Match centre | Scorecard | Predict |
-|---|---|---|---|
-| <img src="docs/screenshots/01-dashboard.jpg" width="200" alt="Dashboard of live matches"> | <img src="docs/screenshots/03-match-live.jpg" width="200" alt="Live scoreboard and video"> | <img src="docs/screenshots/04-scorecard.jpg" width="200" alt="Batting and bowling scorecard"> | <img src="docs/screenshots/05-predict.jpg" width="200" alt="Predict the next over"> |
-
-| Fan chat | Ask the match | Leaderboard | Profile |
-|---|---|---|---|
-| <img src="docs/screenshots/06-chat.jpg" width="200" alt="Fan chat"> | <img src="docs/screenshots/07-ask.jpg" width="200" alt="Ask the match answering from stored data"> | <img src="docs/screenshots/08-leaderboard.jpg" width="200" alt="Prediction leaderboard"> | <img src="docs/screenshots/09-profile.jpg" width="200" alt="Profile with points and rank"> |
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-dashboard.jpg" width="200" alt="Dashboard of live matches"><br><sub><b>Dashboard</b></sub></td>
+    <td align="center"><img src="docs/screenshots/03-match-live.jpg" width="200" alt="Live scoreboard and video"><br><sub><b>Match centre</b></sub></td>
+    <td align="center"><img src="docs/screenshots/04-scorecard.jpg" width="200" alt="Batting and bowling scorecard"><br><sub><b>Scorecard</b></sub></td>
+    <td align="center"><img src="docs/screenshots/05-predict.jpg" width="200" alt="Predict the next over"><br><sub><b>Predict</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/06-chat.jpg" width="200" alt="Fan chat"><br><sub><b>Fan chat</b></sub></td>
+    <td align="center"><img src="docs/screenshots/07-ask.jpg" width="200" alt="Ask the match answering from stored data"><br><sub><b>Ask the match</b></sub></td>
+    <td align="center"><img src="docs/screenshots/08-leaderboard.jpg" width="200" alt="Prediction leaderboard"><br><sub><b>Leaderboard</b></sub></td>
+    <td align="center"><img src="docs/screenshots/09-profile.jpg" width="200" alt="Profile with points and rank"><br><sub><b>Profile</b></sub></td>
+  </tr>
+</table>
 
 These are real phone screenshots of the live site. The sample video is a YouTube clip that plays muted and looped, with a note that it is a prototype stand-in for a real stream; in the match screenshot the player is still loading. `docs/take-screenshots.js` can retake most of them automatically.
 
