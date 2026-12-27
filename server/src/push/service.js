@@ -3,7 +3,8 @@ import { getMatch } from '../matches/repo.js';
 
 // Browsers only ever give out endpoints on their vendor's push service. Checking the host stops someone from
 // registering an arbitrary URL and making this server send requests to it.
-const PUSH_HOSTS = [/(^|\.)googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/, /(^|\.)push\.apple\.com$/];
+// Only Chrome's FCM host, not every *.googleapis.com name (those include public storage buckets anyone can create).
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/, /(^|\.)push\.apple\.com$/];
 export function validEndpoint(endpoint) {
   try { const u = new URL(endpoint); return u.protocol === 'https:' && endpoint.length < 600 && PUSH_HOSTS.some((re) => re.test(u.hostname)); } catch { return false; }
 }

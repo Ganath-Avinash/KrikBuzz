@@ -3,13 +3,14 @@ import { HttpError, wrap } from '../util/errors.js';
 import { getMatch } from '../matches/repo.js';
 import { validEndpoint } from './service.js';
 import { RateLimiter } from '../chat/rateLimit.js';
+import { clientIp } from '../util/clientIp.js';
 
 // Wicket alerts need no login: a push subscription is a device, not an account.
 export function pushRoutes({ pool, push }) {
   const r = Router();
   const limiter = new RateLimiter({ limit: 10, windowMs: 60_000 });
   setInterval(() => limiter.sweep(), 60_000).unref();
-  const guard = (req) => { if (!limiter.hit(req.ip).ok) throw new HttpError(429, 'Too many requests'); };
+  const guard = (req) => { if (!limiter.hit(clientIp(req)).ok) throw new HttpError(429, 'Too many requests'); };
 
   r.get('/key', (_req, res) => {
     if (!push.enabled) return res.status(404).json({ error: 'Push notifications are not enabled' });
