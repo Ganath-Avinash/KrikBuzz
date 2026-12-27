@@ -9,6 +9,7 @@ import { RateLimiter } from './chat/rateLimit.js';
 import { createModerator } from './chat/moderation.js';
 import { createGroq } from './ai/groq.js';
 import { askRoutes } from './ai/routes.js';
+import { summaryRoutes } from './ai/summary.js';
 import { errorHandler } from './util/errors.js';
 import { rejectNullBytes } from './util/validate.js';
 
@@ -37,6 +38,7 @@ export function createApp(ctx) {
   app.use('/api/matches', matchRoutes({ ...ctx, auth }));
   app.use('/api/matches', predictionRoutes({ ...ctx, auth }));
   app.use('/api/matches', askRoutes({ ...ctx, auth, groq }));
+  app.use('/api/matches', summaryRoutes({ ...ctx, groq }));
   app.use('/api/matches', chatRoutes({ ...ctx, auth, limiter, moderate: createModerator({ groq }) }));
 
   // Kept as a tiny role-check probe used by the contract tests.
