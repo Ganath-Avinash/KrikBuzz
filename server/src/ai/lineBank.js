@@ -25,7 +25,10 @@ const OUTCOME_WORDS = [
   [/\b(one|single)\b/i, ['run1']], [/\b(two|brace|couple)\b/i, ['run2']], [/\b(three|triple)\b/i, ['run3']],
   [/\b(no runs?|scoreless|runless|nothing off|dot)\b/i, ['dot']],
   [/\b(miss(es|ed)?|beaten|beats|untouched)\b/i, ['dot', 'wd', 'b', ...WICKETS]],
-  [/\b(run rate|crowd|stumps? flying)\b/i, []],
+  // A four reaches the rope along the ground; only a six clears it.
+  [/\b(clears?|sails?|skyward|sky|high|lofts?|lofted|flying|beyond the (rope|boundary|fence)|(past|over) the (rope|boundary|fence))\b/i, ['six', 'w-caught']],
+  [/\bpads?\b/i, ['dot', 'lb', 'w-lbw']],
+  [/\b(credit|stats|batters ran|run rate|crowd|stumps? flying)\b/i, []],
   [/\b(five|seven|eight|nine|ten|fifty|century|hundred|hat-trick|record|partnership|over|innings|target|match)\b/i, []],
 ];
 
@@ -36,13 +39,14 @@ export function isUsableLine(kind, line) {
   const used = line.match(/\{[^}]*\}/g) || [];
   if (!used.length || !used.every((p) => allowed.includes(p))) return false;
   if (kind === 'w-run out' && used.includes('{bowler}')) return false;
+  if (/\{bowler\} (fails to score|leaves)/.test(line)) return false; // batting words applied to the bowler
   const text = line.replace(/\{[^}]*\}/g, 'X');
   if (/[{}]/.test(text) || /\b[A-Z][a-z]+ [A-Z][a-z]+\b/.test(text)) return false; // no invented names
   return OUTCOME_WORDS.every(([re, kinds]) => kinds.includes(kind) || !re.test(text));
 }
 
 const SYSTEM = `You are an experienced cricket commentator writing for a live text feed. Write 14 varied lines, 6 to 16 words each, for ANY delivery with the outcome given.
-Each line is one or two complete, natural sentences in the present tense, the way a real commentator talks, with normal grammar and end punctuation. Make the outcome clear in every line.
+Each line is one or two complete, natural sentences in the present tense, the way a real commentator talks, with correct cricket sense (only batters score; a four runs along the ground to the rope, only a six clears it), with normal grammar and end punctuation. Make the outcome clear in every line.
 Good, for one run: "{batter} works it away and strolls through for a single." Bad: "{batter} connects, and a run is logged."
 Use only the placeholders given, in place of player names, and at least one in every line. State nothing except the outcome: no digits, no scores, no overs, no fielders, no shot direction, no statistics, no crowd, no other names.
 Reply ONLY with JSON: {"lines":["..."]}.`;
