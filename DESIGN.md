@@ -1,29 +1,29 @@
 # Krikbuzz Live design system
 
-Direction: **quiet scorecard**. A calm, minimal match centre that works on a phone first and gives way to the score. Neutral surfaces, one green accent, hairline dividers instead of boxes, and cricket meaning (four, six, wicket) as the only other colour. Light and dark themes, switched by the toggle in the top bar; the first visit follows the system setting and the choice is remembered.
+Direction: **match-night broadcast, kept calm**. Dark navy surfaces, emerald as the one action colour, gold for sixes and highlights. Taken from Luna's UI kit references (Inter and Rajdhani, `#0B1224` navy, `#10B981` emerald, `#FBBF24` gold), minus the parts the app has no data for. Light and dark themes via the toggle; the first visit follows the system.
 
-Round 2 tried a neon green-on-black look after a reference mockup. It was dropped: it reads as a template, and the mockup's content (fan counts, latency claims, teams, OTP sign-in) has no data behind it in this app.
+Not built on purpose, because the app has no data behind them: coins and betting odds, fantasy teams, fixtures and standings, a rewards store, win probability and wagon wheel. Rewards are prediction points only.
 
 ## Colour (roles)
 | Token | Dark | Light | Role |
 |---|---|---|---|
-| `--bg` | `#0a0f0d` | `#f6f7f6` | page |
-| `--surface` | `#111815` | `#ffffff` | cards, inputs |
-| `--surface-2` | `#19221e` | `#eef1ef` | selected, hover, banners |
-| `--line` | `#24312c` | `#dbe2de` | hairlines |
-| `--text` | `#edf1ef` | `#0e1713` | body, headings |
-| `--muted` | `#98a9a1` | `#51625a` | secondary text (>= 4.5:1 on bg and surface) |
-| `--accent` | `#3ddc97` | `#0a7a4f` | primary button, selection, live |
-| `--accent-ink` | `#04150d` | `#ffffff` | text on accent |
-| `--wicket` | `#e5384c` | `#d12c41` | wickets, errors (white text on it) |
-| `--amber` | `#ffc247` | `#8f5700` | sixes, warnings, chase line |
-| `--blue` | `#5ab8f0` | `#0a64a8` | fours, focus ring |
+| `--bg` | `#0b1224` | `#f4f6fb` | page |
+| `--surface` | `#111a30` | `#ffffff` | cards, inputs, left rail |
+| `--surface-2` | `#17223d` | `#eaeef7` | selected, hover, banners |
+| `--line` | `#243253` | `#d3dbed` | hairlines |
+| `--text` | `#e9eef8` | `#0b1224` | body, headings |
+| `--muted` | `#9eacc7` | `#4a5a78` | secondary text (>= 4.5:1) |
+| `--accent` | `#10b981` | `#047857` | primary button, selection, live |
+| `--accent-ink` | `#03150e` | `#ffffff` | text on accent |
+| `--wicket` | `#dc2626` | `#dc2626` | wickets, errors (white text on it) |
+| `--amber` | `#fbbf24` | `#8f5700` | sixes, warnings, chase line |
+| `--blue` | `#60a5fa` | `#1d4ed8` | fours, focus ring |
 
 Rules: accent is for one primary action per view and the live status. Outcome colours only ever mean cricket outcomes.
 
 ## Typography
-- **Inter Variable** for everything: headings 700-800 with -0.02 to -0.035em tracking, sentence case. No all-caps labels.
-- **Barlow Condensed** only for score digits, ball chips and over numbers, so numbers read like a scoreboard. Always tabular figures.
+- **Inter Variable** for body and UI text, sentence case, no all-caps labels.
+- **Rajdhani** (500-700) for headings, score digits, ball chips and over numbers, so the numbers read like a scoreboard. Tabular figures on all numbers.
 - Scale (px): 13 / 14 / 16 / 18 / 22 / 32 / 48-72 (hero) / 84-128 (score). Body 16, lines under 60ch.
 - Fonts are bundled (`@fontsource`); no third-party request at runtime.
 
@@ -36,7 +36,9 @@ Rules: accent is for one primary action per view and the live status. Outcome co
 - Ball chip: 34px circle; dot muted, four blue outline, six amber outline, wicket red fill, extras dashed.
 - Feed row: over.ball, bowler to batter, commentary, chip. Four, six and wicket rows get a larger chip and a coloured word.
 - Banners: catch-up after reconnect (accent border), connection lost (amber border).
-- Navigation: top bar (logo, theme toggle, auth) plus a bottom bar on phones (Home, Live, Predictions, Log in or Admin).
+- Navigation: left rail on desktop (Home, Watch, Insights, Predict, Profile, Admin for admins), the same five items as a bottom bar below 1024px, and a slim top bar with live status, theme toggle and auth.
+- Video stand-in: 16:9 frame with a visible prototype note underneath; YouTube links only, set with `VITE_STREAM_URL`.
+- Insight cards: takeaways, runs-per-over bars and key moments, all calculated from ball data (`client/src/insights.js`).
 
 ## Imagery
 None. The live scorebug is the hero. Icons are inline SVG, one 1.8px stroke.
