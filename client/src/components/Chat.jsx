@@ -55,6 +55,7 @@ export default function Chat({ state, user, onLogin }) {
           ))}
         </div>
         {unread && <button type="button" className="chat-new" onClick={toBottom}>New messages ↓</button>}
+        {error && <p role="alert" className="chat-error">{error}</p>}
       </div>
       {user ? (
         <form onSubmit={send} className="chat-form">
@@ -72,7 +73,6 @@ export default function Chat({ state, user, onLogin }) {
           </div>
         </form>
       ) : <div className="chat-form"><button className="btn primary block" onClick={onLogin}>Log in to chat</button></div>}
-      {error && <p role="alert" className="error chat-error">{error}</p>}
     </section>
   );
 }

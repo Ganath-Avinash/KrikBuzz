@@ -15,6 +15,8 @@ test('endpoints must be https URLs on a browser push service', () => {
   assert.ok(!validEndpoint('http://fcm.googleapis.com/x'));
   assert.ok(!validEndpoint('https://evil.example.com/x'));
   assert.ok(!validEndpoint('https://googleapis.com.evil.example/x'));
+  assert.ok(!validEndpoint('https://storage.googleapis.com/some-public-bucket/x')); // any *.googleapis.com name is not a push service
+  assert.ok(!validEndpoint('https://googleapis.com/x'));
   assert.ok(!validEndpoint('not a url'));
 });
 
