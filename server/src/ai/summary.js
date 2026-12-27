@@ -27,6 +27,8 @@ export function inningsFacts(balls, match, innings) {
 
   return {
     innings, team: card.battingTeam, runs: card.runs, wickets: card.wickets, overs: card.overs, result,
+    // Writers naturally mention the target of a chase, so it has to count as a known number.
+    ...(innings === 2 ? { target: card.target } : {}),
     highlights: [
       `${bat.name} top scored with ${bat.runs} off ${plural(bat.balls, 'ball')} (${plural(bat.fours, 'four')}, ${plural(bat.sixes, 'six').replace('sixs', 'sixes')}).`,
       bowl.wickets > 0
@@ -52,12 +54,18 @@ export function isGroundedSummary(text, facts) {
 const SYSTEM = `You are a cricket writer. In at most two sentences (under 45 words), sum up the innings described in the JSON.
 Use only facts from the JSON, with names as given. Do not add any number, player, record or opinion that is not there. No emojis. Output only the sentences.`;
 
-export function createSummaries({ pool, groq }) {
-  const cache = new Map(); // one LLM call per finished innings, however many fans ask
+const RETRY_MS = 60_000;
+const MAX_TRIES = 3;
+
+export function createSummaries({ pool, groq, now = Date.now }) {
+  // One LLM call per finished innings, however many fans ask. A plain-text fallback is retried a little
+  // later (at most 3 calls), so one slow or rejected answer does not stick for the rest of the match.
+  const cache = new Map();
 
   async function write(facts) {
     const out = await groq?.complete({ system: SYSTEM, user: JSON.stringify(facts), maxTokens: 100, temperature: 0.5, timeoutMs: 6000 });
     const ai = isGroundedSummary(out, facts);
+    if (out && !ai) console.warn(`summary text rejected: ${JSON.stringify(out).slice(0, 200)}`);
     const { innings, team, runs, wickets, overs, highlights } = facts;
     return { innings, team, runs, wickets, overs, highlights, text: ai ? out.trim() : templateText(facts), source: ai ? 'ai' : 'template' };
   }
@@ -71,11 +79,19 @@ export function createSummaries({ pool, groq }) {
       const facts = inningsFacts(rows.filter((b) => b.cycle === cycle), match, innings);
       if (!facts) continue;
       const key = `${match.id}:${cycle}:${innings}`;
-      if (!cache.has(key)) {
-        cache.set(key, write(facts)); // store the promise so simultaneous requests share one call
+      let entry = cache.get(key);
+      if (!entry || now() >= entry.retryAt) {
+        const next = { tries: (entry?.tries ?? 0) + 1, retryAt: Infinity };
+        // Store the promise so simultaneous requests share one call.
+        next.text = write(facts).then((s) => {
+          if (s.source === 'template' && next.tries < MAX_TRIES) next.retryAt = now() + RETRY_MS;
+          return s;
+        });
+        cache.set(key, next);
         if (cache.size > 100) cache.delete(cache.keys().next().value);
+        entry = next;
       }
-      found.push({ cycle, ...(await cache.get(key)) });
+      found.push({ cycle, ...(await entry.text) });
     }
     return found;
   };
