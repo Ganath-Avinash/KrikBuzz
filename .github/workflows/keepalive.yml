@@ -1,0 +1,19 @@
+# Render's free web service sleeps after 15 minutes without traffic, which pauses the ball simulator
+# (the demo match only advances while the API is awake) and makes the first visitor wait about a minute.
+# This pings the API every 5 minutes to keep it awake. GitHub's schedule is best-effort (runs can be
+# delayed), so an external pinger such as UptimeRobot on /api/health is the more reliable primary.
+name: Keep API awake
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /api/health
+        run: curl -fsS --max-time 90 --retry 3 --retry-delay 15 --retry-all-errors https://krikbuzz-api-0459.onrender.com/api/health

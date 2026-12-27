@@ -93,7 +93,7 @@ Contract tests cover health, auth and roles, matches and replay, WebSocket repla
 
 Groq's free plan has low per-minute and per-day request limits. The simulator bowls 20 balls a minute, so on the free plan a fresh AI call for every ball is not possible. By default (`COMMENTARY_MODE=bank`) the AI writes a set of lines for each kind of delivery, which are stored and filled with the player names from the ball; wickets and sixes also try a fresh AI line. With a paid Groq plan, set `COMMENTARY_MODE=live` for a fresh line on every ball.
 
-1. **API + DB on Render:** New > Blueprint > pick this repo (`render.yaml` creates the web service and Postgres). In the service's Environment tab set `GROQ_API_KEY` and `CORS_ORIGINS` (see below). Free instances sleep after 15 minutes idle, which pauses the simulator: add a free uptime pinger (for example UptimeRobot) on `https://<api>/api/health` every 5 minutes.
+1. **API + DB on Render:** New > Blueprint > pick this repo (`render.yaml` creates the web service and Postgres). In the service's Environment tab set `GROQ_API_KEY` and `CORS_ORIGINS` (see below). Free instances sleep after 15 minutes idle, which pauses the simulator. `.github/workflows/keepalive.yml` pings `/api/health` every 5 minutes as a backup (GitHub's schedule is best-effort); for reliability also add a free uptime pinger (for example UptimeRobot) on `https://<api>/api/health` every 5 minutes.
 2. **Client on Vercel:** import the repo, set **Root Directory** to `client`, add env `VITE_API_URL=https://<your-render-service>.onrender.com`.
 3. Back on Render set `CORS_ORIGINS=https://<your-vercel-app>.vercel.app` and redeploy.
 4. Open the Vercel URL in an incognito window to verify, and paste both URLs at the top of this README.
