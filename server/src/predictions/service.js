@@ -11,7 +11,9 @@ export const openOverFor = async (db, match) => {
   const ended = (await db.query(`SELECT 1 FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND innings_end`, [match.id, match.cycle, last.innings])).rowCount > 0;
   if (ended) return last.innings === 1 ? { innings: 2, over: 0 } : null;
   const next = last.over + 1;
-  return next >= match.total_overs ? null : { innings: last.innings, over: next };
+  if (next < match.total_overs) return { innings: last.innings, over: next };
+  // During the last over of the first innings, the next over is the first one of the chase.
+  return last.innings === 1 ? { innings: 2, over: 0 } : null;
 };
 
 // Creates a prediction. The match row is locked FOR SHARE: the simulator holds FOR UPDATE while
@@ -27,6 +29,11 @@ export async function createPrediction(pool, match, user, { innings, over, bucke
     const inningsDone = (await client.query(
       'SELECT 1 FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND innings_end LIMIT 1', [m.id, m.cycle, innings])).rowCount > 0;
     if (started.rowCount || inningsDone) throw new HttpError(423, 'Predictions for this over are locked (the over has started)', { locked: true });
+    // Only the very next over is open: not the one being bowled, and nothing further ahead.
+    const open = await openOverFor(client, m);
+    if (!open || open.innings !== innings || open.over !== over) {
+      throw new HttpError(423, 'Only the next over is open for predictions', { locked: true });
+    }
     try {
       const { rows } = await client.query(
         `INSERT INTO predictions(user_id,match_id,cycle,innings,over,bucket) VALUES ($1,$2,$3,$4,$5,$6)

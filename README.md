@@ -28,7 +28,7 @@ Security controls, and what is deliberately left open, are listed in [SECURITY.m
 | M1 | Sign up / log in, bearer token, `fan` and `admin` roles enforced server-side | Done |
 | M2 | Every delivery stored with `seq`; scoreboard with runs, wickets, overs (legal balls only), run rate | Done |
 | M3 | WebSocket fan-out; reconnect with `since=<seq>` replays missed balls in order before live ones | Done (test: 50 clients < 1 s per ball) |
-| M4 | Predictions (0-5 / 6-10 / 11+), locked when the over starts, one per fan per over, 10/3 points, live leaderboard | Done |
+| M4 | Predictions (0-5 / 6-10 / 11+), open for the next over only (locked once it starts), one per fan per over, 10/3 points, live leaderboard | Done |
 | M5 | Realtime chat, 5 msgs / 10 s rate limit (429), AI moderation (422) | Done |
 | M6a | One AI commentary line per ball, from ball data only, never blocks the feed | Done (template fallback) |
 | M6b | "Ask the match" from stored data, refuses what the data cannot answer | Done |
@@ -82,7 +82,7 @@ Contract tests cover health, auth and roles, matches and replay, WebSocket repla
 | `GET /api/matches/:id` | snapshot: match, scorecard, recent balls, next open over |
 | `GET /api/matches/:id/balls?since=<seq>` | `{ balls: [...] }` every ball after `seq`, in order |
 | `WS /ws?matchId=<id>&since=<seq>` | JSON messages: `ball` (increasing `seq`), plus `commentary`, `over_result`, `leaderboard`, `chat` |
-| `POST /api/matches/:id/predictions` | `{innings, over, bucket}`; 201, 409 duplicate, 423 locked. `over` is 0-based |
+| `POST /api/matches/:id/predictions` | `{innings, over, bucket}`; 201, 409 duplicate, 423 if it is not the next over (started or further ahead). `over` is 0-based |
 | `GET /api/matches/:id/leaderboard` | `{ leaderboard: [...], me }` |
 | `GET /api/matches/:id/summary` | `{ summaries: [...] }` for finished innings: a short text and three highlights |
 | `POST /api/matches/:id/chat` | `{text}`; 201, 422 blocked, 429 rate limited |

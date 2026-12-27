@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inningsFacts, isGroundedSummary, templateText } from '../../src/ai/summary.js';
+import { createSummaries, inningsFacts, isGroundedSummary, templateText } from '../../src/ai/summary.js';
 
 const match = { id: 'm', cycle: 1, team_a: 'Krik Kings', team_b: 'Buzz Blazers', total_overs: 1 };
 const ball = (o) => ({ cycle: 1, innings: 1, over: 0, batter: 'Aarav Nair', bowler: 'Zaid Ansari', runs_bat: 0, extras: 0, extra_type: null, is_legal: true, wicket: false, wicket_kind: null, dismissed: null, innings_end: false, target: null, ...o });
@@ -29,4 +29,29 @@ test('an AI line with an invented number is rejected', () => {
   const f = inningsFacts(first, match, 1);
   assert.equal(isGroundedSummary('Krik Kings reached 11 for 1, leaving Buzz Blazers 12 to get.', f), true);
   assert.equal(isGroundedSummary('Krik Kings smashed 50 runs in a huge innings.', f), false);
+});
+
+test('an AI summary may mention the target of a chase', () => {
+  const chase = [ball({ innings: 2, runs_bat: 6, target: 5, innings_end: true, batter: 'Rahul Verma', bowler: 'Neil Fernandes' })];
+  const f = inningsFacts([...first, ...chase], match, 2);
+  assert.equal(isGroundedSummary(`Buzz Blazers chased down ${f.target} with Rahul Verma hitting 6.`, f), true);
+});
+
+test('a failed AI call is retried after a minute, at most three times', async () => {
+  let calls = 0, clock = 0;
+  const pool = { query: async () => ({ rows: first }) };
+  const groq = { complete: async () => (++calls < 2 ? null : 'Krik Kings reached 11 for 1, leaving Buzz Blazers 12 to get.') };
+  const summaries = createSummaries({ pool, groq, now: () => clock });
+  assert.equal((await summaries(match))[0].source, 'template');
+  assert.equal((await summaries(match))[0].source, 'template'); // too soon to ask again
+  clock = 60_001;
+  assert.equal((await summaries(match))[0].source, 'ai');
+  clock = 500_000;
+  await summaries(match);
+  assert.equal(calls, 2); // a good answer is kept
+
+  calls = 0; clock = 0;
+  const down = createSummaries({ pool, groq: { complete: async () => { calls += 1; return null; } }, now: () => clock });
+  for (let i = 0; i < 6; i++) { await down(match); clock += 60_001; }
+  assert.equal(calls, 3);
 });
