@@ -12,14 +12,14 @@ export class Simulator {
     this.ballMs = ballMs;
     this.listeners = [];
     this.timers = new Map();
-    this.queue = Promise.resolve(); // serialises steps so seq stays gap-free
+    this.queues = new Map(); // one chain per match: serialises its steps so seq stays gap-free
   }
 
   onBall(fn) { this.listeners.push(fn); }
 
   step(matchId) {
-    const run = this.queue.then(() => this.#step(matchId));
-    this.queue = run.catch(() => {});
+    const run = (this.queues.get(matchId) ?? Promise.resolve()).then(() => this.#step(matchId));
+    this.queues.set(matchId, run.catch(() => {}));
     return run;
   }
 
@@ -43,7 +43,9 @@ export class Simulator {
          d.extra_type, d.is_legal, d.wicket, d.wicket_kind, d.dismissed, res.inningsEnd,
          res.after.runs, res.after.wickets, res.after.legal, state.target])).rows[0];
       if (res.inningsEnd && state.innings === 2) {
-        await client.query('UPDATE matches SET cycle = cycle + 1 WHERE id=$1', [matchId]); // next loop of the demo
+        await client.query('UPDATE matches SET cycle = cycle + 1 WHERE id=$1', [matchId]); // next loop of this match
+        // Extra matches only keep the loop that just finished, so they cannot fill the database. `demo` keeps everything.
+        if (matchId !== 'demo') await client.query('DELETE FROM balls WHERE match_id=$1 AND cycle < $2', [matchId, m.cycle]);
       }
       await client.query('COMMIT');
       dto = toBallDTO(saved);
@@ -59,15 +61,15 @@ export class Simulator {
     return dto;
   }
 
-  // Start the always-on loop (demo match). setTimeout chain, not setInterval, so a slow DB
+  // Start the always-on loop for one match. setTimeout chain, not setInterval, so a slow DB
   // call can never cause overlapping ticks.
-  start(matchId) {
+  start(matchId, ballMs = this.ballMs) {
     if (this.timers.has(matchId)) return;
     const tick = async () => {
       const started = Date.now();
       try { await this.step(matchId); } catch (e) { console.error('simulator step failed', e.message); }
       if (!this.timers.has(matchId)) return;
-      this.timers.set(matchId, setTimeout(tick, Math.max(0, this.ballMs - (Date.now() - started))));
+      this.timers.set(matchId, setTimeout(tick, Math.max(0, ballMs - (Date.now() - started))));
     };
     this.timers.set(matchId, setTimeout(tick, 0));
   }

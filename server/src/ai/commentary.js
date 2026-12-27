@@ -57,7 +57,7 @@ export function createCommentary({ pool, groq, publish, concurrency = 2, isWatch
     let source = 'template';
     // 'live': fresh LLM line for every ball. 'bank': fresh lines for wickets and sixes, AI-written bank for the rest.
     const fresh = mode === 'live' || ball.wicket || (ball.runs === 6 && !ball.extraType);
-    if (fresh && groq?.enabled && isWatched() && inflight < concurrency) {
+    if (fresh && groq?.enabled && isWatched(ball.matchId) && inflight < concurrency) {
       inflight += 1;
       try {
         const out = await groq.complete({ system: SYSTEM, user: JSON.stringify(outcomeFacts(ball)), maxTokens: 60, temperature: 0.7, timeoutMs: 2500 });

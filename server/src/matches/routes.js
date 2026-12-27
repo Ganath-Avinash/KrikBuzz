@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { HttpError, wrap } from '../util/errors.js';
-import { ballsSince, cycleBalls, getMatch, lastSeq, listMatches, recentBalls } from './repo.js';
+import { ballsSince, cycleBalls, getMatch, lastSeq, listMatches, liveSummaries, recentBalls } from './repo.js';
 import { buildScorecard } from './scorecard.js';
-import { toBallDTO, toMatchDTO } from './dto.js';
+import { toBallDTO, toLiveDTO, toMatchDTO } from './dto.js';
 import { openOverFor } from '../predictions/service.js';
 import { parseSeq } from '../util/validate.js';
 import { RateLimiter } from '../chat/rateLimit.js';
@@ -14,8 +14,8 @@ export function matchRoutes({ pool, auth, simulator }) {
   setInterval(() => simLimiter.sweep(), 60_000).unref();
 
   r.get('/', wrap(async (_req, res) => {
-    const rows = await listMatches(pool);
-    res.json({ matches: rows.map((m) => toMatchDTO(m, m.last_seq)) });
+    const [rows, live] = await Promise.all([listMatches(pool), liveSummaries(pool)]);
+    res.json({ matches: rows.map((m) => ({ ...toMatchDTO(m, m.last_seq), live: toLiveDTO(live.get(m.id)) })) });
   }));
 
   const needMatch = async (id) => {

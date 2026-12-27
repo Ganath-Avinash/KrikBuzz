@@ -9,14 +9,15 @@ import { InProcessBus } from './realtime/bus.js';
 import { createGroq } from './ai/groq.js';
 import { createLineBank } from './ai/lineBank.js';
 import { Simulator } from './sim/simulator.js';
-import { seedDemoMatch } from './matches/repo.js';
+import { seedMatches } from './matches/repo.js';
+import { CATALOG } from './matches/catalog.js';
 
 const config = loadConfig();
 const pool = createPool(config.databaseUrl);
 await migrate(pool);
 await seedAdmin(pool, config);
 await seedDemoFan(pool, config);
-await seedDemoMatch(pool);
+await seedMatches(pool);
 
 const simulator = new Simulator({ pool, ballMs: config.ballMs });
 const bus = new InProcessBus();
@@ -29,7 +30,7 @@ const server = http.createServer(app);
 const realtime = setupRealtime(server, { pool, simulator, bus, groq: commentaryGroq, bank, commentaryMode: config.commentaryMode });
 bank.start().catch((e) => console.error('line bank failed to start', e.message)); // not awaited: templates cover until it fills
 server.listen(config.port, () => console.log(`Krikbuzz API listening on :${config.port}`));
-simulator.start('demo'); // always-live demo match, loops forever
+for (const m of CATALOG) simulator.start(m.id, config.ballMs * m.pace); // always live, each loops forever
 
 const shutdown = () => { simulator.stop(); bank.stop(); realtime.ws.close(); server.close(() => pool.end().then(() => process.exit(0))); setTimeout(() => process.exit(0), 3000).unref(); };
 process.on('SIGTERM', shutdown);
