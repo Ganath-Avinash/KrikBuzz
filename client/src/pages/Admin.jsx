@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { MATCH_ID } from '../config.js';
+import MatchPicker from '../components/MatchPicker.jsx';
 import { Link, navigate } from '../router.jsx';
 import { Chip, describe } from '../components/Bits.jsx';
 
@@ -21,14 +21,14 @@ export default function Admin({ live, auth }) {
     <section className="wrap sec narrow">
       <h1 id="page-h">Admins only</h1>
       <p className="lead">Your account is a fan account, so the simulate control is not available.</p>
-      <Link to="/match" className="btn primary">Back to the match centre</Link>
+      <Link to="/" className="btn primary">Back to the match centre</Link>
     </section>
   );
 
   const go = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
     try {
-      const r = await api(`/api/matches/${MATCH_ID}/simulate`, { method: 'POST', body: { balls: n } });
+      const r = await api(`/api/matches/${live.matchId}/simulate`, { method: 'POST', body: { balls: n } });
       setSent(r.balls);
     } catch (err) { setError(err.status === 403 ? 'The server says this account is not an admin.' : err.message); } finally { setBusy(false); }
   };
@@ -37,6 +37,8 @@ export default function Admin({ live, auth }) {
   return (
     <div className="wrap sec">
       <h1 id="page-h">Match control</h1>
+      <p className="lead">{live.state.match ? live.state.match.title : 'Loading the match'}</p>
+      <MatchPicker current={live.matchId} to={(m) => `/admin?m=${m}`} label="Choose a match" />
       <dl className="kpis">
         <div className="kpi"><dt>API</dt><dd className={health === 'ok' ? 'win' : ''}>{health === 'ok' ? 'Healthy' : health === 'checking' ? '…' : 'Down'}</dd></div>
         <div className="kpi"><dt>Socket</dt><dd>{state.conn === 'live' ? 'Live' : state.conn}</dd></div>

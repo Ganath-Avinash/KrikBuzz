@@ -4,7 +4,7 @@ export default function NotFound() {
     <section className="wrap sec narrow">
       <h1 id="page-h">Page not found</h1>
       <p className="lead">The link may be old or mistyped.</p>
-      <div className="cta"><Link to="/" className="btn primary">Back to the home page</Link><Link to="/match" className="btn secondary">Open the match centre</Link></div>
+      <div className="cta"><Link to="/" className="btn primary">See live matches</Link><Link to="/match" className="btn secondary">Open the demo match</Link></div>
     </section>
   );
 }

@@ -1,26 +1,27 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { api } from './api.js';
-import { MATCH_ID, wsUrl } from './config.js';
+import { wsUrl } from './config.js';
 import { initial, reducer } from './reducer.js';
 
 // Owns the whole realtime lifecycle: snapshot -> WebSocket(since=lastSeq) -> reconnect with backoff.
-export function useLive() {
+export function useLive(matchId) {
   const [state, dispatch] = useReducer(reducer, initial);
   const lastSeq = useRef(0);
   lastSeq.current = Math.max(lastSeq.current, state.lastSeq);
 
   const load = async () => {
     try {
-      const data = await api(`/api/matches/${MATCH_ID}`);
+      const data = await api(`/api/matches/${matchId}`);
       // Set now, not on the next render: the socket opens right after this and must not ask for seq 0.
       lastSeq.current = Math.max(lastSeq.current, data.match.lastSeq);
       dispatch({ type: 'snapshot', data });
-      api(`/api/matches/${MATCH_ID}/leaderboard`).then((r) => dispatch({ type: 'leaderboard', leaderboard: r.leaderboard })).catch(() => {});
-      api(`/api/matches/${MATCH_ID}/chat`).then((r) => dispatch({ type: 'chat_history', messages: r.messages })).catch(() => {});
+      api(`/api/matches/${matchId}/leaderboard`).then((r) => dispatch({ type: 'leaderboard', leaderboard: r.leaderboard })).catch(() => {});
+      api(`/api/matches/${matchId}/chat`).then((r) => dispatch({ type: 'chat_history', messages: r.messages })).catch(() => {});
       return true;
     } catch (e) { dispatch({ type: 'error', error: e.message }); return false; }
   };
 
+  // The caller remounts this hook (by React key) when the match changes, so one mount is one match.
   useEffect(() => {
     let ws; let stopped = false; let attempt = 0; let retryTimer; let pingTimer; let pongTimer;
     let started = false;
@@ -28,7 +29,7 @@ export function useLive() {
     const connect = () => {
       if (stopped) return;
       dispatch({ type: 'conn', conn: attempt === 0 ? 'connecting' : 'reconnecting' });
-      ws = new WebSocket(wsUrl(MATCH_ID, lastSeq.current));  // the reconnect contract: ask for everything after our last seq
+      ws = new WebSocket(wsUrl(matchId, lastSeq.current));  // the reconnect contract: ask for everything after our last seq
       const reconnecting = attempt > 0;
       ws.onopen = () => {
         if (reconnecting) dispatch({ type: 'resume', from: lastSeq.current, at: Date.now() });

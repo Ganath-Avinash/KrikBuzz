@@ -1,5 +1,5 @@
 export const API_BASE = (import.meta.env?.VITE_API_URL || '').replace(/\/$/, '');
-export const MATCH_ID = 'demo';
+export const DEFAULT_MATCH = 'demo';
 
 export function wsUrl(matchId, since) {
   const base = API_BASE || window.location.origin;

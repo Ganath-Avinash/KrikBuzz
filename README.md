@@ -8,6 +8,8 @@ A real-time cricket match centre: live scoreboard, ball-by-ball feed with AI com
 
 A ball simulator drives an always-live demo match with id `demo`: one ball every 3 seconds, looping forever (each loop is a new "cycle"; `seq` keeps increasing).
 
+Three more simulated matches (`harbour-deccan`, `monsoon-thar`, `coastal-valley`) run on the same engine so the home screen has a dashboard to show. They bowl half as fast and keep only the loop that just finished. Teams and players are invented.
+
 ## Test logins
 
 | Role | Email | Password |
@@ -75,7 +77,7 @@ Contract tests cover health, auth and roles, matches and replay, WebSocket repla
 |---|---|
 | `GET /api/health` | `{ "status": "ok" }` |
 | `POST /api/auth/signup`, `/login` | `{ token, user }` |
-| `GET /api/matches` | `{ matches: [...] }` |
+| `GET /api/matches` | `{ matches: [...] }`, each with `competition` and a `live` summary (innings scores, last six balls) |
 | `GET /api/matches/:id` | snapshot: match, scorecard, recent balls, next open over |
 | `GET /api/matches/:id/balls?since=<seq>` | `{ balls: [...] }` every ball after `seq`, in order |
 | `WS /ws?matchId=<id>&since=<seq>` | JSON messages: `ball` (increasing `seq`), plus `commentary`, `over_result`, `leaderboard`, `chat` |
