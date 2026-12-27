@@ -63,7 +63,7 @@ The scoreboard is never stored separately: every ball carries the innings totals
 
 ## How the AI is kept honest
 
-- **Commentary:** the prompt holds only the ball's own fields. The reply must be one line, ≤160 chars, with no digit that is not in the ball data and no full name that is not the batter/bowler/dismissed; otherwise a deterministic template line is used. It is generated after the ball is broadcast and arrives as a separate `commentary` message, so a slow or failing LLM cannot delay a ball.
+- **Commentary:** the prompt holds only the ball's result and the names involved. The reply must be one short line that fits the result, with no digits, other names, fielders, or mention of the score, over or innings; otherwise a stored AI line or a deterministic template line is used. It is generated after the ball is broadcast and arrives as a separate `commentary` message, so a slow or failing LLM cannot delay a ball.
 - **Ask the match:** rule-based intent router (LLM only as a fallback classifier) → SQL facts → an answer string built in code from those facts. The optional LLM rewrite is accepted only if it introduces no number that is not in the draft. Anything outside the supported intents gets a fixed refusal, and answers never repeat the user's text, so prompt injection has nothing to grab.
 
 ## Trade-offs
