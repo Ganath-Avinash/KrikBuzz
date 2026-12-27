@@ -36,7 +36,8 @@ Security controls, and what is deliberately left open, are listed in [SECURITY.m
 | G2 | Innings summary with 3 highlights when an innings ends | Done |
 | Bonus | Offline scorecard | Built: a service worker keeps the app available and the last scorecard is saved on the device, with an "offline" banner |
 | Bonus | Voice questions | Built: mic button on Ask (browser speech recognition, Chrome/Edge) and optional read-aloud; no audio reaches our server |
-| G1 / Bonus | Redis scale-out, wicket push notifications | Not built yet (the `Bus` interface is ready for Redis pub/sub) |
+| Bonus | Wicket notifications | Built: real web push (tab can be closed) once VAPID keys are set, otherwise in-page alerts |
+| G1 / Bonus | Redis scale-out | Built and tested with two instances locally: set `REDIS_URL` (and `SIM_ENABLED=false` on the second instance). Not switched on in the live deployment |
 
 ## Run it locally
 
@@ -62,6 +63,9 @@ cd client && npm install && npm run dev    # UI on http://localhost:5173 (proxie
 | `SIM_BALL_MS` | ms per simulated ball (default 3000) |
 | `CORS_ORIGINS` | allowed browser origins (your Vercel URL) |
 | `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_COMMENTARY_MODEL` | LLM; **optional**, without a key commentary uses templates and moderation uses the blocklist only |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | **optional**, turns on wicket push notifications (works with the tab closed). Make the pair once with `npx web-push generate-vapid-keys`; without them the alert toggle falls back to in-page alerts |
+| `REDIS_URL` | **optional**, share the live feed between several API instances (Redis pub/sub). Unset = single instance |
+| `SIM_ENABLED` | set `false` on every instance except one when running several; only one instance should run the match simulator |
 | client `VITE_API_URL` | absolute API URL for production builds |
 
 ### Tests

@@ -334,6 +334,7 @@ ul.plain { display: grid; } ul.plain li { padding: 10px 0; border-top: 1px solid
   .nav-in { gap: 4px; padding-left: 12px; } .nav-auth { gap: 0; } .nav .btn.sm { padding-inline: 10px; }
 }
 .btn.on { border-color: var(--accent); color: var(--accent-text); }
+.alerts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
 
 /* Modern surfaces: inset rounded banners, segmented tabs, soft depth */
 .hero, .band { width: min(1180px, calc(100% - 20px)); margin: 10px auto 0; border-radius: 26px; overflow: hidden; }

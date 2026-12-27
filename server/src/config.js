@@ -19,8 +19,14 @@ export function loadConfig(overrides = {}) {
     corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
     groqApiKey: env.GROQ_API_KEY || '',
     groqModel: env.GROQ_MODEL || 'openai/gpt-oss-120b',
+    redisUrl: env.REDIS_URL || '',   // optional: set to share the live feed between several API instances
+    simulate: env.SIM_ENABLED !== 'false', // exactly ONE instance runs the match simulator; set false on the others
     commentaryMode: env.COMMENTARY_MODE === 'live' ? 'live' : 'bank',
     groqCommentaryModel: env.GROQ_COMMENTARY_MODEL || 'openai/gpt-oss-20b',
+    // Web push (optional). Generate once with `npx web-push generate-vapid-keys`; both keys must be set to switch it on.
+    vapidPublicKey: env.VAPID_PUBLIC_KEY || '',
+    vapidPrivateKey: env.VAPID_PRIVATE_KEY || '',
+    vapidSubject: env.VAPID_SUBJECT || 'mailto:admin@krikbuzz.example',
     ...overrides,
   };
   if (env.NODE_ENV === 'production' && cfg.jwtSecret === 'dev-only-secret-change-me') {
