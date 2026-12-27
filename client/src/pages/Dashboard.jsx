@@ -4,6 +4,7 @@ import { useMatches } from '../useMatches.js';
 import { teamLook } from '../teams.js';
 import { battingSide, matchStatus, sideScore } from '../matchStatus.js';
 import Crest from '../components/Crest.jsx';
+import { STADIUM, matchPhoto } from '../photos.js';
 import { Chip, ErrorBox } from '../components/Bits.jsx';
 
 const colours = (m) => ({ '--a': teamLook(m.teamA).color, '--b': teamLook(m.teamB).color });
@@ -28,7 +29,7 @@ function Hero({ match }) {
   const innings = match.live?.innings ?? [];
   const batting = battingSide(innings);
   return (
-    <section className="hero art" style={colours(match)} aria-labelledby="page-h">
+    <section className="hero art pic" style={{ ...colours(match), '--photo': STADIUM }} aria-labelledby="page-h">
       <div className="wrap hero-in">
         <p className="meta"><span className="live-tag">Live</span> {match.competition}, {match.totalOvers} overs a side</p>
         <h1 id="page-h" className="sr-only">Live cricket: {match.teamA} against {match.teamB}</h1>
@@ -57,7 +58,7 @@ function MatchCard({ match }) {
   const innings = match.live?.innings ?? [];
   return (
     <li className="mcard">
-      <div className="mcard-art art" style={colours(match)} aria-hidden="true">
+      <div className="mcard-art art pic" style={{ ...colours(match), '--photo': matchPhoto(match.id) }} aria-hidden="true">
         <Crest team={match.teamA} size={58} /><span className="v">v</span><Crest team={match.teamB} size={58} />
         <span className="live-tag">Live</span>
       </div>

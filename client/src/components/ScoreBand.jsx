@@ -1,3 +1,4 @@
+import { matchPhoto } from '../photos.js';
 import { teamLook } from '../teams.js';
 import { battingSide, inningsList, matchStatus, sideScore } from '../matchStatus.js';
 import Crest from './Crest.jsx';
@@ -9,7 +10,7 @@ export default function ScoreBand({ state }) {
   const batting = battingSide(innings);
   const cur = innings.find((i) => i.innings === batting);
   return (
-    <section className="band art" style={{ '--a': teamLook(match.teamA).color, '--b': teamLook(match.teamB).color }} aria-labelledby="page-h">
+    <section className="band art pic" style={{ '--photo': matchPhoto(match.id), '--a': teamLook(match.teamA).color, '--b': teamLook(match.teamB).color }} aria-labelledby="page-h">
       <div className="wrap">
         <p className="meta">
           <span className={`live-tag ${state.conn === 'live' ? '' : 'off'}`} role="status">{state.conn === 'live' ? 'Live' : state.conn === 'reconnecting' ? 'Reconnecting' : 'Connecting'}</span>
