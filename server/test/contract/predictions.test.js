@@ -27,21 +27,21 @@ test('validation and auth', async () => {
   assert.equal((await predict('a', { innings: 1, over: 99, bucket: '0-5' })).status, 400);
 });
 
-test('one prediction per fan per over; duplicates -> 409; a different over is fine', async () => {
+test('one prediction per fan per over; duplicates -> 409; only the next over is open', async () => {
   assert.equal((await predict('a', { innings: 1, over: 0, bucket: '0-5' })).status, 201);
   assert.equal((await predict('a', { innings: 1, over: 0, bucket: '11+' })).status, 409);
-  assert.equal((await predict('a', { innings: 1, over: 1, bucket: '6-10' })).status, 201);
+  assert.equal((await predict('a', { innings: 1, over: 1, bucket: '6-10' })).status, 423);
+  assert.equal((await predict('a', { innings: 2, over: 0, bucket: '6-10' })).status, 423);
 });
 
 test('concurrent duplicate submissions create exactly one prediction', async () => {
-  const rs = await Promise.all(Array.from({ length: 6 }, () => predict('b', { innings: 1, over: 2, bucket: '6-10' })));
+  const rs = await Promise.all(Array.from({ length: 6 }, () => predict('b', { innings: 1, over: 0, bucket: '6-10' })));
   assert.equal(rs.filter((r) => r.status === 201).length, 1);
   assert.equal(rs.filter((r) => r.status === 409).length, 5);
 });
 
 test('scoring: 10 / 3 / 0 after the over, leaderboard ordered, over_result + leaderboard pushed over WS', async () => {
-  // Over 0 predictions: a=0-5 (already placed), b and c take the other two buckets.
-  assert.equal((await predict('b', { innings: 1, over: 0, bucket: '6-10' })).status, 201);
+  // Over 0 predictions: a=0-5 (already placed), b=6-10 (already placed), c takes the third bucket.
   assert.equal((await predict('c', { innings: 1, over: 0, bucket: '11+' })).status, 201);
 
   const msgs = [];
@@ -86,8 +86,19 @@ test('locked once the over has started (423); scoring is idempotent', async () =
 });
 
 test('mine returns the open over and my picks; unscored picks are pending (null points)', async () => {
+  // Over 0 is done, so over 1 is now the next one.
+  assert.equal((await predict('a', { innings: 1, over: 1, bucket: '6-10' })).status, 201);
   const r = await t.api('GET', '/api/matches/demo/predictions/mine', { token: users.a });
   assert.equal(r.status, 200);
   assert.ok(r.body.open && Number.isInteger(r.body.open.over));
   assert.ok(r.body.predictions.some((p) => p.over === 1 && p.points === null));
+});
+
+test('while an over is being bowled only the one after it is open, including the first over of the chase', async () => {
+  await simulate(1); // over 1 is now under way
+  assert.equal((await predict('c', { innings: 1, over: 1, bucket: '0-5' })).status, 423);
+  assert.equal((await predict('c', { innings: 1, over: 3, bucket: '0-5' })).status, 423);
+  assert.equal((await predict('c', { innings: 1, over: 2, bucket: '0-5' })).status, 201);
+  await t.pool.query("UPDATE matches SET total_overs=2 WHERE id='demo'"); // make over 1 the last one
+  assert.equal((await predict('b', { innings: 2, over: 0, bucket: '6-10' })).status, 201);
 });
