@@ -4,11 +4,30 @@ A real-time cricket match centre: live scoreboard, ball-by-ball feed with AI com
 
 - **Live app:** https://krik-buzz-three.vercel.app (works in an incognito window, no login needed to watch)
 - **API / WebSocket:** https://krikbuzz-api-0459.onrender.com (`/api/health`, `wss://krikbuzz-api-0459.onrender.com/ws?matchId=demo&since=0`)
-- Docs: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, data model, trade-offs) · [PLAN.md](PLAN.md) (build plan)
+- Docs: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, data model, trade-offs) · [SECURITY.md](SECURITY.md) · [DESIGN.md](DESIGN.md) · [PLAN.md](PLAN.md) (build plan)
+- The first request after a quiet spell can take up to a minute while the free Render server wakes up; after that everything is instant.
 
 A ball simulator drives an always-live demo match with id `demo`: one ball every 3 seconds, looping forever (each loop is a new "cycle"; `seq` keeps increasing).
 
 Three more simulated matches (`harbour-deccan`, `monsoon-thar`, `coastal-valley`) run on the same engine so the home screen has a dashboard to show. They bowl half as fast and keep only the loop that just finished. Teams and players are invented.
+
+## What it looks like (phone, 390 px wide)
+
+| Dashboard | Match centre | Scorecard | Predict |
+|---|---|---|---|
+| <img src="docs/screenshots/01-dashboard.jpg" width="200" alt="Dashboard of live matches"> | <img src="docs/screenshots/03-match-live.jpg" width="200" alt="Live scoreboard and video"> | <img src="docs/screenshots/04-scorecard.jpg" width="200" alt="Batting and bowling scorecard"> | <img src="docs/screenshots/05-predict.jpg" width="200" alt="Predict the next over"> |
+
+| Fan chat | Ask the match | Leaderboard | Log in |
+|---|---|---|---|
+| <img src="docs/screenshots/06-chat.jpg" width="200" alt="Fan chat"> | <img src="docs/screenshots/07-ask.jpg" width="200" alt="Ask the match answering from stored data"> | <img src="docs/screenshots/08-leaderboard.jpg" width="200" alt="Prediction leaderboard"> | <img src="docs/screenshots/02-login.jpg" width="200" alt="Log in"> |
+
+The screenshots are taken from the live site by [`docs/take-screenshots.js`](docs/take-screenshots.js). The match-centre screenshot (`03-match-live.jpg`) is added by hand because it shows the sample video, which plays muted and looped with a note that it is a prototype stand-in for a real stream.
+
+## How it works
+
+![Architecture: fans' phones, the API with its WebSocket hub, Postgres, Groq and push](docs/architecture.svg)
+
+In one breath: the simulator **saves every ball to Postgres first**, then publishes it, and the WebSocket hub writes it to every fan in that match's room. A phone that drops off remembers the last `seq` it saw; when it reconnects it asks for everything after that `seq`, gets those balls from Postgres in order, then carries on live. AI never sits in front of a ball: commentary is made after the broadcast, and "Ask the match" only phrases answers that code built from database rows. More detail, the data model and the trade-offs are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Test logins
 
@@ -72,11 +91,11 @@ cd client && npm install && npm run dev    # UI on http://localhost:5173 (proxie
 
 ```bash
 createdb krikbuzz_test    # or: docker compose exec db createdb -U krik krikbuzz_test
-cd server && npm test     # 63 tests: contract tests against a real app + Postgres, plus unit tests
-cd client && npm test     # reducer unit tests
+cd server && npm test     # 100 tests: contract tests against a real app + Postgres, plus unit tests
+cd client && npm test     # 17 unit tests (reducer, insights, offline cache, push, match status)
 ```
 
-Contract tests cover health, auth and roles, matches and replay, WebSocket replay/reconnect (including 50 concurrent clients), predictions (locking, duplicates, scoring), chat (rate limit, moderation), and the AI guardrails (with a fake LLM).
+Contract tests cover health, auth and roles, matches and replay, WebSocket replay/reconnect (including 50 concurrent clients), predictions (locking, duplicates, scoring), chat (rate limit, moderation), and the AI guardrails (with a fake LLM). One Redis test only runs when `REDIS_URL_TEST` is set. GitHub Actions runs both suites on every push and pull request (`.github/workflows/ci.yml`).
 
 ## API contract
 
@@ -104,6 +123,12 @@ Groq's free plan has low per-minute and per-day request limits. The simulator bo
 3. Back on Render set `CORS_ORIGINS=https://<your-vercel-app>.vercel.app` and redeploy.
 4. Open the Vercel URL in an incognito window to verify, and paste both URLs at the top of this README.
 
+## Walkthrough answers
+
+- **How does a reconnecting fan get missed balls?** The client keeps the highest `seq` it has seen and reconnects to `/ws?matchId=<id>&since=<seq>`. The server buffers live balls for that socket, sends every stored ball after `since` in order, drops anything it already sent, then switches the socket to live. A ball stored while the replay runs lands in the buffer, so there is no gap and no repeat. `GET /api/matches/:id/balls?since=` returns the same list over HTTP.
+- **How is the AI stopped from inventing stats?** Commentary sees only the ball's own result and the player names, and a line with digits, other names or a contradicting outcome is thrown away. "Ask the match" works out an intent, runs SQL on the stored balls, and builds the answer text in code; the model may only reword it, and the reworded text is rejected if it holds a number that is not in the draft. Questions the data cannot answer get a fixed refusal.
+- **What breaks first at 100,000 fans?** One Node process holding every socket. The fix is several stateless hub instances behind a load balancer sharing balls over Redis pub/sub (built, see `REDIS_URL`). After that come reconnect storms against Postgres (cache the latest balls, cap the replay window), then the leaderboard and chat writes, then LLM limits. Details are in [ARCHITECTURE.md](ARCHITECTURE.md#what-breaks-first-at-100000-fans).
+
 ## AI usage log
 
 **Features (runtime LLM: Groq, `openai/gpt-oss-20b` for commentary and `openai/gpt-oss-120b` for moderation and Ask; all calls have hard 2.5 s timeouts and a non-LLM fallback)**
@@ -117,3 +142,11 @@ Groq's free plan has low per-minute and per-day request limits. The simulator bo
 | Ask the match (phrase) | question + a draft answer built from database facts | output rejected if it contains any number not in the draft |
 
 **Building this project:** the code was written with Claude Code (Anthropic) working from the problem statement and the plan in `PLAN.md`, phase by phase with a commit per phase. Design choices, tests and the verification steps (Chromium run, axe-core accessibility scan, offline-to-online replay check) were run and reviewed in-session. No API keys or secrets are committed.
+
+## Submission checklist
+
+- [x] Public repository, no secrets in the code or history (`.env` files are ignored; only `.env.example` files are committed)
+- [x] Live link: https://krik-buzz-three.vercel.app (open it in an incognito window; no login is needed to watch)
+- [x] README.md: setup, `.env.example`, test logins, feature status, AI usage log (this file)
+- [x] ARCHITECTURE.md: diagram, data model, trade-offs
+- [x] Required endpoints and message shapes kept exactly (see the API contract above; contract tests call them)
