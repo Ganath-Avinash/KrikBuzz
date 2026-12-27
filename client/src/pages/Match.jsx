@@ -43,7 +43,7 @@ function CatchUp({ state, dispatch }) {
 }
 
 export default function Match({ live, auth }) {
-  const { state, reload, dispatch } = live;
+  const { state, reload, dispatch, offlineCopy } = live;
   const wide = useWide();
   const [left, setLeft] = useState('feed');
   const [right, setRight] = useState('predict');
@@ -77,6 +77,7 @@ export default function Match({ live, auth }) {
         <div className={wide ? 'mc-cols' : 'mc-one'}>
           <div className="mc-main">
             <StreamPlayer state={state} />
+            {offlineCopy && <div className="banner warn" role="status"><b>You're offline.</b> Showing the scorecard saved at {new Date(offlineCopy.savedAt).toLocaleTimeString()}. It updates by itself when you're back online.</div>}
             <CatchUp state={state} dispatch={dispatch} />
             <OnField state={state} />
             <Summary state={state} />

@@ -1,11 +1,13 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { api } from './api.js';
 import { wsUrl } from './config.js';
 import { initial, reducer } from './reducer.js';
+import { loadSnapshot, saveSnapshot } from './offline.js';
 
 // Owns the whole realtime lifecycle: snapshot -> WebSocket(since=lastSeq) -> reconnect with backoff.
 export function useLive(matchId) {
   const [state, dispatch] = useReducer(reducer, initial);
+  const [offlineCopy, setOfflineCopy] = useState(null); // { savedAt } while showing a saved copy instead of live data
   const lastSeq = useRef(0);
   lastSeq.current = Math.max(lastSeq.current, state.lastSeq);
 
@@ -15,10 +17,17 @@ export function useLive(matchId) {
       // Set now, not on the next render: the socket opens right after this and must not ask for seq 0.
       lastSeq.current = Math.max(lastSeq.current, data.match.lastSeq);
       dispatch({ type: 'snapshot', data });
+      saveSnapshot(matchId, data); setOfflineCopy(null);
       api(`/api/matches/${matchId}/leaderboard`).then((r) => dispatch({ type: 'leaderboard', leaderboard: r.leaderboard })).catch(() => {});
       api(`/api/matches/${matchId}/chat`).then((r) => dispatch({ type: 'chat_history', messages: r.messages })).catch(() => {});
       return true;
-    } catch (e) { dispatch({ type: 'error', error: e.message }); return false; }
+    } catch (e) {
+      // No network: show the last saved scorecard (once) and keep retrying in the background.
+      const saved = loadSnapshot(matchId);
+      if (saved && lastSeq.current === 0) { dispatch({ type: 'snapshot', data: saved.data }); setOfflineCopy({ savedAt: saved.savedAt }); }
+      else if (!saved) dispatch({ type: 'error', error: e.message });
+      return false;
+    }
   };
 
   // The caller remounts this hook (by React key) when the match changes, so one mount is one match.
@@ -73,5 +82,5 @@ export function useLive(matchId) {
     return () => { stopped = true; clearTimeout(retryTimer); clearInterval(pingTimer); clearTimeout(pongTimer); window.removeEventListener('online', wake); ws?.close(); };
   }, []);
 
-  return { state, dispatch, reload: load };
+  return { state, dispatch, reload: load, offlineCopy };
 }
