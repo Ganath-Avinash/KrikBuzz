@@ -1,20 +1,20 @@
 # Krikbuzz Live design system
 
-Direction: **floodlit match night**. A navy top bar, team colours lit from two sides, one floodlight yellow for actions, and big condensed scores. The home screen is a dashboard of live matches; each match opens its own match centre. Ideas taken from live sports sites (a full-width featured match as on ICC.tv, filter pills and match cards as on FanCode); no logos, photos or artwork are copied. Teams, players and crests are invented.
+Direction: **floodlit match night**. A near-black stage, team colours lit from two sides, one floodlight gold for actions, a red Live tag and big bold scores. The home screen is a dashboard of live matches; each match opens its own match centre. Ideas taken from live sports sites (a full-width featured match as on ICC.tv, filter pills and match cards as on FanCode); no logos, photos or artwork are copied. Teams, players and crests are invented.
 
 Not built on purpose, because the app has no data behind them: coins and betting odds, fantasy teams, fixtures and standings, a rewards store, win probability and wagon wheel. Rewards are prediction points only.
 
 ## Colour (roles)
 | Token | Dark | Light | Role |
 |---|---|---|---|
-| `--bg` | `#0a0f1f` | `#f2f4f9` | page |
-| `--surface` | `#121a2e` | `#ffffff` | cards, inputs, bottom bar |
-| `--surface-2` | `#1a2440` | `#e9edf6` | selected, hover |
-| `--line` | `#26345a` | `#d2d9ea` | hairlines |
-| `--text` | `#eef2fb` | `#0d1533` | body, headings |
-| `--muted` | `#a3b1cf` | `#49567a` | secondary text |
-| `--primary` | `#ffc533` | `#14288a` | primary button, selection |
-| `--bar` / `--stage` | `#0d1a4a` / `#101a3f` | same | top bar and match art, navy in both themes |
+| `--bg` | `#0b0b0d` | `#f5f4f1` | page |
+| `--surface` | `#151517` | `#ffffff` | cards, inputs, bottom bar |
+| `--surface-2` | `#1e1e21` | `#ebeae6` | selected, hover |
+| `--line` | `#2e2e33` | `#dad8d2` | hairlines |
+| `--text` | `#f4f2ee` | `#121214` | body, headings |
+| `--muted` | `#a8a59e` | `#56545a` | secondary text |
+| `--primary` | `#ffc533` | `#18181b` | primary button, selection |
+| `--bar` / `--stage` | `#111113` / `#141416` | same | top bar and match art, near-black in both themes |
 | `--live` | `#d0112b` | same | the Live tag |
 
 Team colours live in `client/src/teams.js`; all take white text at AA contrast. Ball outcomes keep their own colours (four blue, six gold, wicket red).
