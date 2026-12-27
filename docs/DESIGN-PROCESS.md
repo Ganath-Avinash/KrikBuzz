@@ -10,27 +10,36 @@ This documents how the client was designed, in the order it happened, so it can 
 | Decision | Why |
 |---|---|
 | Build only screens real data can back | The mockups show coins, odds, fantasy, fixtures and rewards. The app stores none of it, and inventing it would be fake functionality in a graded build. |
-| Mobile first | Base CSS is the phone layout; media queries add the desktop left rail and the two-column watch centre at 1024px. |
+| Mobile first | Base CSS is the phone layout; media queries add the top navigation at 820px and the two-column match centre at 1000px. |
 | Light and dark themes | Toggle in the top bar, system default on first visit, saved in `localStorage`, set before first paint to avoid a flash. |
 | Video is a stand-in | A YouTube embed (nocookie, lazy) with a visible note: "Prototype: sample video. In a real match the live stream would play here. The score and ball-by-ball feed come from our simulation engine." |
 | Insights are calculated, not generated | `insights.js` builds each sentence from the scorecard, so no number can be invented. The LLM is used only where the brief asks (commentary, Ask the match, moderation). |
 
-## 3. Screens
+## 3. Layout round: match dashboard
+Luna disliked the single-match layout with a left rail and asked for a dashboard of several matches, with ICC.tv and FanCode screenshots as references.
+
+| Change | Why |
+|---|---|
+| Home is a dashboard: featured match, filter pills, match cards | Scores are visible before any click |
+| Three more matches run on the same simulation engine | Every card on screen is real and playable, not a mock-up |
+| Extra matches bowl half as fast and keep only the last finished loop | Protects the free database; `demo` is unchanged |
+| Top navigation replaces the left rail | More room for content; phones keep a bottom bar |
+| Insights became the Stats tab of each match | They belong to one match |
+
 | Route | What it shows | Data source |
 |---|---|---|
-| `/` | Landing with the live scorebug | match snapshot and WebSocket |
-| `/match` | Watch centre: video, scoreboard, catch-up banner, ball by ball, scorecard, chat, Ask, predict, leaderboard | all live endpoints |
-| `/insights` | Takeaways, runs per over, key moments, Ask the match | calculated from balls |
-| `/predict` | Open over, scoring rules, leaderboard | predictions and leaderboard endpoints |
-| `/me` | Points, rank, accuracy ring, milestones, history | `predictions/mine`, `leaderboard` |
-| `/admin` | Simulate control, health | `simulate` (server enforces admin) |
+| `/` | Dashboard of live matches | `GET /api/matches` every 4 seconds |
+| `/match/:id` | Score band, match picker, video stand-in, commentary, scorecard, stats, predict, chat, Ask, leaderboard | that match's REST endpoints and WebSocket |
+| `/predict`, `/me`, `/admin` | Same as before, with a match picker (`?m=`) | that match |
 | `/login`, `/signup` | Full-page auth with inline validation | auth endpoints |
 
+`/match` and the old `/insights` open the last match watched.
+
 ## 4. Quality checks (repeat before each release)
-1. `cd client && npm test` (unit tests cover the reducer, replay, insights and embed-URL parsing).
-2. `npm run build`, then serve with `npx vite preview` and open each route at 390px and 1360px, in both themes.
+1. `cd client && npm test` (unit tests cover the reducer, replay, insights, match status and embed-URL parsing).
+2. `npm run build`, then serve with `npx vite preview` and open each route at 320px, 390px and 1360px, in both themes.
 3. axe-core on every route and every tab; keyboard-only pass (skip link, arrow keys in tabs, focus moves to the page heading on navigation).
-4. Lighthouse mobile on `/match`.
+4. Lighthouse mobile on `/` and `/match/demo`.
 5. Reconnect test: go offline in dev tools, come back, confirm the "you missed N balls" banner lists the replayed balls in order.
 
 ## 5. Skills and tools used

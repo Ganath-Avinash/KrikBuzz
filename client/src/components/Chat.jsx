@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { MATCH_ID } from '../config.js';
 
 export default function Chat({ state, user, onLogin }) {
   const [text, setText] = useState('');
@@ -13,7 +12,7 @@ export default function Chat({ state, user, onLogin }) {
     e.preventDefault();
     if (!text.trim()) return;
     setBusy(true); setError('');
-    try { await api(`/api/matches/${MATCH_ID}/chat`, { method: 'POST', body: { text } }); setText(''); }
+    try { await api(`/api/matches/${state.match.id}/chat`, { method: 'POST', body: { text } }); setText(''); }
     catch (err) {
       setError(err.status === 422 ? 'Message blocked: please keep the chat respectful.' : err.status === 429 ? 'Slow down a little: 5 messages per 10 seconds.' : err.message);
     } finally { setBusy(false); }

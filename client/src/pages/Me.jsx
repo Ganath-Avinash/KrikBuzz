@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { MATCH_ID } from '../config.js';
+import MatchPicker from '../components/MatchPicker.jsx';
 import { Link, navigate } from '../router.jsx';
 import { Empty, ErrorBox, Icon, Skeleton } from '../components/Bits.jsx';
 import { Ring } from '../components/Charts.jsx';
@@ -9,6 +9,7 @@ import { predictionStats } from '../insights.js';
 // Fan dashboard. Everything here comes from two endpoints: my predictions and the leaderboard (with `me`).
 export default function Me({ live, auth }) {
   const { user } = auth;
+  const id = live.matchId;
   const [preds, setPreds] = useState(null);
   const [board, setBoard] = useState(null);
   const [error, setError] = useState('');
@@ -17,10 +18,10 @@ export default function Me({ live, auth }) {
 
   const load = useCallback(async () => {
     try {
-      const [p, b] = await Promise.all([api(`/api/matches/${MATCH_ID}/predictions/mine`), api(`/api/matches/${MATCH_ID}/leaderboard`)]);
+      const [p, b] = await Promise.all([api(`/api/matches/${id}/predictions/mine`), api(`/api/matches/${id}/leaderboard`)]);
       setPreds(p); setBoard(b); setError('');
     } catch (e) { setError(e.message); }
-  }, []);
+  }, [id]);
   useEffect(() => { if (user) load(); }, [user, load, live.state.overTick]);
 
   if (!user) return null;
@@ -31,7 +32,8 @@ export default function Me({ live, auth }) {
   return (
     <div className="wrap sec">
       <h1 id="page-h">Hi {user.name.split(' ')[0]}</h1>
-      <p className="lead">Your points and predictions for the current match.</p>
+      <p className="lead">Your points and predictions{live.state.match ? ` for ${live.state.match.teamA} against ${live.state.match.teamB}` : ''}.</p>
+      <MatchPicker current={id} to={(m) => `/me?m=${m}`} label="Choose a match" />
       {error && <ErrorBox message={error} onRetry={load} />}
       {!error && !preds && <div className="card"><Skeleton lines={3} label="Loading your stats" /></div>}
       {preds && (
@@ -59,7 +61,7 @@ export default function Me({ live, auth }) {
                   const mine = list.find((p) => p.innings === preds.open.innings && p.over === preds.open.over);
                   return mine
                     ? <p>You picked <strong>{mine.bucket}</strong> for over {preds.open.over + 1}. Result when the over ends.</p>
-                    : <><p>Over {preds.open.over + 1} is open for predictions.</p><Link to="/match" className="btn primary sm">Predict now</Link></>;
+                    : <><p>Over {preds.open.over + 1} is open for predictions.</p><Link to={`/match/${id}`} className="btn primary sm">Predict now</Link></>;
                 })()
               ) : <p className="muted">No open over right now. A new match starts shortly.</p>}
               {near > 0 && <p className="muted sm-text">{near} near miss{near === 1 ? '' : 'es'} (3 points each).</p>}

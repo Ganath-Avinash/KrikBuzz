@@ -1,5 +1,7 @@
 // All SQL for matches/balls lives here so routes and the simulator stay thin.
 
+import { CATALOG } from './catalog.js';
+
 export const BALL_COLS = `b.*`;
 
 export async function getMatch(db, id) {
@@ -10,6 +12,26 @@ export async function listMatches(db) {
   return (await db.query(
     `SELECT m.*, COALESCE((SELECT max(seq) FROM balls WHERE match_id=m.id),0) AS last_seq
        FROM matches m ORDER BY m.created_at`)).rows;
+}
+
+// What a match card needs: the current loop's score per innings and the last six balls of every match.
+export async function liveSummaries(db) {
+  const [scores, recent] = await Promise.all([
+    db.query(
+      `SELECT DISTINCT ON (b.match_id, b.innings) b.match_id, b.innings, b.inn_runs, b.inn_wickets, b.inn_legal, b.target
+         FROM balls b JOIN matches m ON m.id=b.match_id AND m.cycle=b.cycle
+        ORDER BY b.match_id, b.innings, b.seq DESC`),
+    db.query(
+      `SELECT r.* FROM matches m CROSS JOIN LATERAL (
+         SELECT match_id, seq, runs_bat, extras, extra_type, wicket FROM balls
+          WHERE match_id=m.id AND cycle=m.cycle ORDER BY seq DESC LIMIT 6) r
+        ORDER BY r.match_id, r.seq`),
+  ]);
+  const out = new Map();
+  const of = (id) => out.get(id) ?? out.set(id, { innings: [], recent: [] }).get(id);
+  for (const row of scores.rows) of(row.match_id).innings.push(row);
+  for (const row of recent.rows) of(row.match_id).recent.push(row);
+  return out;
 }
 
 export async function lastSeq(db, matchId) {
@@ -39,9 +61,14 @@ export async function recentBalls(db, matchId, n = 12) {
   return rows.reverse();
 }
 
-export async function seedDemoMatch(pool) {
+async function insertMatch(pool, m) {
   await pool.query(
-    `INSERT INTO matches(id,title,team_a,team_b,total_overs) VALUES
-     ('demo','Krik Kings vs Buzz Blazers (Live Demo)','Krik Kings','Buzz Blazers',10)
-     ON CONFLICT (id) DO NOTHING`);
+    `INSERT INTO matches(id,title,team_a,team_b,total_overs) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING`,
+    [m.id, m.title, m.teamA, m.teamB, m.totalOvers]);
+}
+
+export const seedDemoMatch = (pool) => insertMatch(pool, CATALOG[0]);
+
+export async function seedMatches(pool) {
+  for (const m of CATALOG) await insertMatch(pool, m);
 }

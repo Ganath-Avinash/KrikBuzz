@@ -1,7 +1,10 @@
-// Pure ball generator + state machine for the demo match. No DB, no timers.
+// Pure ball generator + state machine for the simulated matches. No DB, no timers.
 // `advance` is the single source of truth for how a delivery changes the match state, so the
 // simulator can rebuild its state after a restart by folding the stored balls through it.
 
+import { catalogFor } from '../matches/catalog.js';
+
+// Default squads (the demo match). Other matches carry their own in the catalog.
 export const TEAMS = {
   1: ['Aarav Nair', 'Vihaan Rao', 'Kabir Sethi', 'Rohan Iyer', 'Ishaan Menon', 'Dev Malhotra', 'Arjun Pillai', 'Siddharth Bose', 'Yash Kulkarni', 'Neil Fernandes', 'Tanish Reddy'],
   2: ['Rahul Verma', 'Karthik Subbu', 'Manav Joshi', 'Aditya Shetty', 'Pranav Desai', 'Harsh Vora', 'Nikhil Chawla', 'Varun Gill', 'Sameer Khan', 'Omkar Patil', 'Zaid Ansari'],
@@ -9,10 +12,10 @@ export const TEAMS = {
 
 export const BOWLERS_PER_TEAM = 5; // squad slots 6..10 bowl, rotating by over
 
-export const squadFor = (battingInnings) => TEAMS[battingInnings];
-export const bowlingSquadFor = (battingInnings) => TEAMS[battingInnings === 1 ? 2 : 1];
-export const bowlerFor = (battingInnings, over) => {
-  const sq = bowlingSquadFor(battingInnings);
+export const squadFor = (battingInnings, matchId) => (catalogFor(matchId)?.squads ?? TEAMS)[battingInnings];
+export const bowlingSquadFor = (battingInnings, matchId) => squadFor(battingInnings === 1 ? 2 : 1, matchId);
+export const bowlerFor = (battingInnings, over, matchId) => {
+  const sq = bowlingSquadFor(battingInnings, matchId);
   return sq[sq.length - 1 - (over % BOWLERS_PER_TEAM)];
 };
 
@@ -39,9 +42,9 @@ const WICKET_KINDS = ['bowled', 'caught', 'caught', 'lbw', 'run out', 'stumped']
 
 // Sample the next delivery from the current state. `rng` returns [0,1).
 export function nextDelivery(state, match, rng) {
-  const squad = squadFor(state.innings);
+  const squad = squadFor(state.innings, match.id);
   const batter = squad[state.striker];
-  const bowler = bowlerFor(state.innings, state.over);
+  const bowler = bowlerFor(state.innings, state.over, match.id);
   const base = { batter, bowler, runs_bat: 0, extras: 0, extra_type: null, is_legal: true, wicket: false, wicket_kind: null, dismissed: null };
 
   let r = rng();
@@ -74,7 +77,7 @@ export function advance(state, d, match) {
   // Strike changes with odd runs actually run (bat runs, plus byes/leg-byes; not the penalty run on wd/nb).
   const run = d.runs_bat + (d.extra_type === 'b' || d.extra_type === 'lb' ? d.extras : 0) + (d.extra_type === 'wd' ? d.extras - 1 : 0);
   if (d.wicket) {
-    const squad = squadFor(s.innings);
+    const squad = squadFor(s.innings, match.id);
     const slot = d.dismissed === squad[s.nonStriker] ? 'nonStriker' : 'striker';
     s[slot] = s.next;
     s.next += 1;

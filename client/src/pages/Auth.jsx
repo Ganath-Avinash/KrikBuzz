@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { api, session } from '../api.js';
 import { Link, navigate } from '../router.jsx';
-import Scoreboard from '../components/Scoreboard.jsx';
+import Crest from '../components/Crest.jsx';
 
 const DEMO = { email: 'fan@krikbuzz.test', password: 'FanPass123' };
 
-export default function Auth({ mode, auth, live, next }) {
+export default function Auth({ mode, auth, next }) {
   const signup = mode === 'signup';
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -31,7 +31,7 @@ export default function Auth({ mode, auth, live, next }) {
       const body = signup ? { ...form, name: form.name.trim() } : { email: form.email, password: form.password };
       const r = await api(`/api/auth/${mode}`, { method: 'POST', body });
       session.set(r); auth.setUser(r.user);
-      navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : r.user.role === 'admin' ? '/admin' : '/match', { replace: true });
+      navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : r.user.role === 'admin' ? '/admin' : '/', { replace: true });
     } catch (err) {
       setFormError(err.status === 401 ? 'Email or password is wrong.' : err.status === 409 ? 'That email already has an account. Log in instead.' : err.message);
     } finally { setBusy(false); }
@@ -42,9 +42,10 @@ export default function Auth({ mode, auth, live, next }) {
 
   return (
     <div className="auth">
-      <aside className="auth-side" aria-label="Live score">
-        <p className="side-h">Log in to predict the next over and join the chat.</p>
-        <Scoreboard state={live.state} compact headingId="auth-bug" />
+      <aside className="auth-side art" style={{ '--a': '#0b7a55', '--b': '#b8480a' }} aria-label="About accounts">
+        <div className="auth-crests" aria-hidden="true">{['Krik Kings', 'Buzz Blazers', 'Harbour Hawks', 'Thar Tigers'].map((t) => <Crest key={t} team={t} size={72} />)}</div>
+        <p className="side-h">Call the next over before it&rsquo;s bowled.</p>
+        <p>Pick how many runs it will bring, score points and see your name climb each match&rsquo;s leaderboard.</p>
       </aside>
       <section className="auth-main" aria-labelledby="page-h">
         <form onSubmit={submit} noValidate className="auth-form">
@@ -68,7 +69,7 @@ export default function Auth({ mode, auth, live, next }) {
             <button type="button" className="btn secondary block" onClick={() => { setForm({ ...form, ...DEMO }); setErrors({}); }}>Fill in the demo fan login</button>
           )}
           <p className="switch">{signup ? 'Already have an account?' : 'New here?'} <Link to={`${signup ? '/login' : '/signup'}${next ? `?next=${encodeURIComponent(next)}` : ''}`}>{signup ? 'Log in' : 'Create an account'}</Link></p>
-          <p className="switch"><Link to="/match">Just watch the match</Link></p>
+          <p className="switch"><Link to="/">Just watch the matches</Link></p>
         </form>
       </section>
     </div>

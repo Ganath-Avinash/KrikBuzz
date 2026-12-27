@@ -16,6 +16,8 @@ export class Hub {
 
   get connectionCount() { let n = 0; for (const r of this.rooms.values()) n += r.clients.size; return n; }
 
+  watching(matchId) { return this.rooms.has(matchId); }
+
   publish(matchId, message) { this.bus.publish(matchChannel(matchId), message); }
 
   #room(matchId) {

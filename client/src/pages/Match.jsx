@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { navigate } from '../router.jsx';
-import Scoreboard from '../components/Scoreboard.jsx';
+import ScoreBand from '../components/ScoreBand.jsx';
+import OnField from '../components/OnField.jsx';
+import MatchPicker from '../components/MatchPicker.jsx';
 import Feed from '../components/Feed.jsx';
+import Stats from '../components/Stats.jsx';
 import Predict from '../components/Predict.jsx';
 import Leaderboard from '../components/Leaderboard.jsx';
 import Chat from '../components/Chat.jsx';
@@ -11,11 +14,11 @@ import Tabs from '../components/Tabs.jsx';
 import StreamPlayer from '../components/StreamPlayer.jsx';
 import { Chip, ErrorBox, Skeleton, describe } from '../components/Bits.jsx';
 
-const LEFT = [['feed', 'Ball by ball'], ['card', 'Scorecard']];
-const RIGHT = [['chat', 'Fan chat'], ['ask', 'Ask the match'], ['predict', 'Predict'], ['board', 'Leaderboard']];
+const LEFT = [['feed', 'Commentary'], ['card', 'Scorecard'], ['stats', 'Stats']];
+const RIGHT = [['predict', 'Predict'], ['chat', 'Fan chat'], ['ask', 'Ask'], ['board', 'Leaderboard']];
 
 function useWide() {
-  const q = '(min-width: 1024px)';
+  const q = '(min-width: 1000px)';
   const [wide, setWide] = useState(() => window.matchMedia(q).matches);
   useEffect(() => { const m = window.matchMedia(q); const f = () => setWide(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   return wide;
@@ -42,45 +45,50 @@ export default function Match({ live, auth }) {
   const { state, reload, dispatch } = live;
   const wide = useWide();
   const [left, setLeft] = useState('feed');
-  const [right, setRight] = useState('chat');
+  const [right, setRight] = useState('predict');
   const [all, setAll] = useState('feed');
-  const login = () => navigate('/login?next=/match');
 
   if (state.status === 'loading') return (
-    <div className="wrap mc"><h1 id="page-h" className="sr-only">Watch centre</h1><div className="card"><Skeleton lines={4} label="Loading the match" /></div>
-      <p className="muted center-text" role="status">Waking the match server. The first load can take up to a minute.</p></div>
+    <div className="wrap sec"><h1 id="page-h">Match centre</h1><div className="card"><Skeleton lines={4} label="Loading the match" /></div>
+      <p className="muted" role="status">Waking the match server. The first load can take up to a minute.</p></div>
   );
   if (state.status === 'error') return (
-    <div className="wrap mc"><h1 id="page-h" className="sr-only">Watch centre</h1><ErrorBox message={`Couldn't load the match (${state.error}). Retrying automatically.`} onRetry={reload} /></div>
+    <div className="wrap sec"><h1 id="page-h">Match centre</h1><ErrorBox message={`Couldn't load the match (${state.error}). Retrying automatically.`} onRetry={reload} /></div>
   );
 
+  const id = state.match.id;
+  const login = () => navigate(`/login?next=/match/${id}`);
   const panels = {
     feed: <Feed state={state} />,
     card: <Scorecard state={state} />,
+    stats: <Stats state={state} />,
     predict: <Predict state={state} user={auth.user} onLogin={login} />,
     board: <Leaderboard state={state} user={auth.user} />,
     chat: <Chat state={state} user={auth.user} onLogin={login} />,
-    ask: <Ask />,
+    ask: <Ask matchId={id} />,
   };
 
   return (
-    <div className="wrap mc">
-      <h1 id="page-h" className="sr-only">Watch centre: {state.match.title}</h1>
-      <div className={wide ? 'mc-cols' : 'mc-one'}>
-        <div className="mc-main">
-          <StreamPlayer state={state} />
-          <Scoreboard state={state} />
-          <CatchUp state={state} dispatch={dispatch} />
-          {wide
-            ? <Tabs id="l" label="Match feed" tabs={LEFT} value={left} onChange={setLeft} panels={panels} />
-            : <Tabs id="a" label="Match sections" tabs={[...LEFT, ...RIGHT]} value={all} onChange={setAll} panels={panels} />}
+    <>
+      <ScoreBand state={state} />
+      <div className="wrap mc">
+        <MatchPicker current={id} to={(m) => `/match/${m}`} label="Switch match" />
+        <div className={wide ? 'mc-cols' : 'mc-one'}>
+          <div className="mc-main">
+            <StreamPlayer state={state} />
+            <CatchUp state={state} dispatch={dispatch} />
+            <OnField state={state} />
+            {wide
+              ? <Tabs id="l" label="Match feed" tabs={LEFT} value={left} onChange={setLeft} panels={panels} />
+              : <Tabs id="a" label="Match sections" tabs={[...LEFT, ...RIGHT]} value={all} onChange={setAll} panels={panels} />}
+          </div>
+          {wide && (
+            <aside className="mc-side" aria-label="Predictions, chat and questions">
+              <Tabs id="r" label="Fan tools" tabs={RIGHT} value={right} onChange={setRight} panels={panels} />
+            </aside>
+          )}
         </div>
-        {wide && (
-          <aside className="mc-side" aria-label="Chat, questions and predictions">
-            <Tabs id="r" label="Fan tools" tabs={RIGHT} value={right} onChange={setRight} panels={panels} />
-          </aside>
-        )}
       </div>
-    </div>
+    </>
   );
 }

@@ -77,3 +77,22 @@ test('the background loop keeps producing balls without gaps', async () => {
   assert.ok(after.length > before + 5);
   after.forEach((b, i) => assert.equal(b.seq, i + 1));
 });
+
+test('extra matches: the list carries a live summary, and finished loops are pruned except for demo', async () => {
+  const { seedMatches } = await import('../../src/matches/repo.js');
+  await seedMatches(t.pool);
+  const id = 'monsoon-thar';
+  let n = 0;
+  const cycle = async () => (await t.pool.query('SELECT cycle FROM matches WHERE id=$1', [id])).rows[0].cycle;
+  while ((await cycle()) < 3 && n++ < 400) await t.simulator.step(id);
+  await t.simulator.step(id);
+  const loops = (await t.pool.query('SELECT DISTINCT cycle FROM balls WHERE match_id=$1 ORDER BY cycle', [id])).rows.map((r) => r.cycle);
+  assert.deepEqual(loops, [2, 3]);
+  const r = await t.api('GET', '/api/matches');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.matches.length, 4);
+  const m = r.body.matches.find((x) => x.id === id);
+  assert.equal(m.competition, 'Blast 5');
+  assert.equal(m.live.innings[0].innings, 1);
+  assert.equal(m.live.recent.length, 1);
+});

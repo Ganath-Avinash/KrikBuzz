@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { MATCH_ID } from '../config.js';
 import { Skeleton } from './Bits.jsx';
 
 const BUCKETS = ['0-5', '6-10', '11+'];
@@ -14,8 +13,8 @@ export default function Predict({ state, user, onLogin }) {
 
   const load = useCallback(async () => {
     if (!user) return;
-    try { setData(await api(`/api/matches/${MATCH_ID}/predictions/mine`)); setError(''); } catch (e) { setError(e.message); }
-  }, [user]);
+    try { setData(await api(`/api/matches/${state.match.id}/predictions/mine`)); setError(''); } catch (e) { setError(e.message); }
+  }, [user, state.match.id]);
   // Re-check whenever a new over starts or an over is scored.
   useEffect(() => { setChoice(''); setNotice(''); load(); }, [load, state.overTick]);
 
@@ -35,7 +34,7 @@ export default function Predict({ state, user, onLogin }) {
     if (!choice) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      await api(`/api/matches/${MATCH_ID}/predictions`, { method: 'POST', body: { innings: open.innings, over: open.over, bucket: choice } });
+      await api(`/api/matches/${state.match.id}/predictions`, { method: 'POST', body: { innings: open.innings, over: open.over, bucket: choice } });
       setNotice('Prediction locked in. Good luck!'); await load();
     } catch (err) { setError(err.message); await load(); } finally { setBusy(false); }
   };
@@ -68,7 +67,7 @@ export default function Predict({ state, user, onLogin }) {
       {data.predictions.length === 0 ? <p className="muted">None yet this match.</p> : (
         <ul className="plain">
           {data.predictions.slice().reverse().slice(0, 8).map((p) => (
-            <li key={`${p.innings}-${p.over}`}>Over {p.over + 1} (inn {p.innings}): <strong>{p.bucket}</strong> — {p.points === null ? 'pending' : `${p.points} pts`}</li>
+            <li key={`${p.innings}-${p.over}`}>Over {p.over + 1} (inn {p.innings}): <strong>{p.bucket}</strong>, {p.points === null ? 'pending' : `${p.points} pts`}</li>
           ))}
         </ul>
       )}

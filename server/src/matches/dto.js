@@ -1,4 +1,5 @@
 import { oversText, runRate } from './scorecard.js';
+import { catalogFor } from './catalog.js';
 
 // The one wire format for a delivery: used by REST replay AND the WebSocket "ball" message,
 // so a client cannot tell (or care) which path a ball arrived on.
@@ -39,4 +40,15 @@ export function toBallDTO(row) {
 export const toMatchDTO = (m, lastSeq = 0) => ({
   id: m.id, title: m.title, teamA: m.team_a, teamB: m.team_b,
   totalOvers: m.total_overs, status: m.status, cycle: m.cycle, lastSeq,
+  competition: catalogFor(m.id)?.competition ?? null,
+});
+
+// Extra field on the match list so a card can show the score without loading every ball.
+export const toLiveDTO = (summary) => ({
+  innings: (summary?.innings ?? []).map((r) => ({
+    innings: r.innings, runs: r.inn_runs, wickets: r.inn_wickets, legalBalls: r.inn_legal, overs: oversText(r.inn_legal), target: r.target,
+  })),
+  recent: (summary?.recent ?? []).map((r) => ({
+    seq: r.seq, runs: r.runs_bat, totalRuns: r.runs_bat + r.extras, extraType: r.extra_type, wicket: r.wicket,
+  })),
 });

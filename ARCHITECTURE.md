@@ -12,7 +12,7 @@ flowchart LR
     REST[REST routes: auth, matches, predictions, chat, ask]
     HUB[WS Hub: rooms by matchId]
     BUS[(Bus: in-process today, Redis pub/sub next)]
-    SIM[Simulator: demo match, 1 ball / 3 s, loops]
+    SIM[Simulator: demo 1 ball / 3 s, three more matches 1 ball / 6 s, loops]
     COM[Commentary worker]
     MOD[Moderation]
     ASK[Ask engine: intent -> facts -> answer]
@@ -41,7 +41,7 @@ flowchart LR
 | Table | Purpose / key columns |
 |---|---|
 | `users` | `email` (unique), `name`, `password_hash` (scrypt), `role` (`fan`/`admin`) |
-| `matches` | `id` (`demo`), teams, `total_overs`, `status`, `cycle` (the demo replays forever; `seq` keeps growing across cycles) |
+| `matches` | `id` (`demo` plus three extra fixtures from `matches/catalog.js`), teams, `total_overs`, `status`, `cycle` (the demo replays forever; `seq` keeps growing across cycles; extra matches delete loops older than the last finished one) |
 | `balls` | `UNIQUE(match_id, seq)`; `innings`, `over` (0-based), `ball_in_over`, `batter`, `bowler`, `runs_bat`, `extras`, `extra_type`, `is_legal`, `wicket*`, `innings_end`, **innings totals after the ball** (`inn_runs/inn_wickets/inn_legal`), `target` |
 | `commentary` | one line per ball (`source` = `ai`, `ai-bank` or `template`), filled asynchronously |
 | `commentary_lines` | AI-written lines per kind of delivery, with name placeholders, reused to stay inside free LLM limits |
