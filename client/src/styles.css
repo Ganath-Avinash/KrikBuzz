@@ -317,6 +317,8 @@ ul.plain { display: grid; } ul.plain li { padding: 10px 0; border-top: 1px solid
   .grid-2 { grid-template-columns: 1fr 1fr; }
   .auth { grid-template-columns: 1fr 1fr; } .auth-side { display: grid; } .auth-main { place-items: center; padding-block: 40px; }
   .auth-form { padding: 36px 32px; }
+  /* The photo stays one screen tall beside a longer form, so the headline is never pushed below the fold. */
+  .auth-side.art { position: sticky; top: var(--nav-h); align-self: start; height: calc(100vh - var(--nav-h)); min-height: 480px; }
 }
 @media (min-width: 1100px) { .who { display: inline-flex; } }
 

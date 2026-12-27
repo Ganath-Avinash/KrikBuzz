@@ -49,7 +49,7 @@ export default function Auth({ mode, auth, next }) {
           {!PHOTO && <div className="auth-crests" aria-hidden="true">{['Krik Kings', 'Buzz Blazers', 'Harbour Hawks', 'Thar Tigers'].map((t) => <Crest key={t} team={t} size={72} />)}</div>}
           <p className="side-h">Call the next over before it&rsquo;s bowled.</p>
           <p>Pick how many runs it will bring, score points and see your name climb each match&rsquo;s leaderboard.</p>
-          {PHOTO && <p className="credit">Photo: <a href={PHOTO.page} rel="noreferrer">{PHOTO.credit}</a></p>}
+          {PHOTO?.credit && <p className="credit">Photo: <a href={PHOTO.page} rel="noreferrer">{PHOTO.credit}</a></p>}
         </div>
       </aside>
       <section className="auth-main" aria-labelledby="page-h">

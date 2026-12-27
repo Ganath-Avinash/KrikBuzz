@@ -1,4 +1,3 @@
-// The cricketer photo beside the log in and sign up forms. Must be a freely licensed picture, shown with its credit:
-// { src: '/cricketer.jpg', alt: '…', focus: '50% 20%', credit: 'Author, CC BY-SA 4.0, via Wikimedia Commons', page: 'https://…' }
-// While this is null the panel shows the team crests instead.
-export const PHOTO = null;
+// The cricketer photo beside the log in and sign up forms. `credit` and `page` are optional; set them when the source is known.
+// Set PHOTO to null to show the team crests instead.
+export const PHOTO = { src: '/cricketer.webp', alt: 'A batter in India blue raising their bat to the crowd', focus: '50% 5%', credit: '', page: '' };
