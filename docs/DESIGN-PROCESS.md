@@ -12,7 +12,7 @@ This documents how the client was designed, in the order it happened, so it can 
 | Build only screens real data can back | The mockups show coins, odds, fantasy, fixtures and rewards. The app stores none of it, and inventing it would be fake functionality in a graded build. |
 | Mobile first | Base CSS is the phone layout; media queries add the top navigation at 820px and the two-column match centre at 1000px. |
 | Light and dark themes | Toggle in the top bar, system default on first visit, saved in `localStorage`, set before first paint to avoid a flash. |
-| Video is a stand-in | A YouTube embed (nocookie, lazy) with a visible note: "Prototype: sample video. In a real match the live stream would play here. The score and ball-by-ball feed come from our simulation engine." |
+| Video is a stand-in | Luna's chosen YouTube video, starting at 2:00, muted, looping back to 2:00, autoplay off for reduced motion, embedded via nocookie and lazy loaded with a visible note: "Prototype: sample video. In a real match the live stream would play here. The score and ball-by-ball feed come from our simulation engine." |
 | Insights are calculated, not generated | `insights.js` builds each sentence from the scorecard, so no number can be invented. The LLM is used only where the brief asks (commentary, Ask the match, moderation). |
 
 ## 3. Layout round: match dashboard
