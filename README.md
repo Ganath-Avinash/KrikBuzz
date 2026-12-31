@@ -1,5 +1,7 @@
 # Krikbuzz Live
 
+[![CI](https://github.com/Ganath-Avinash/KrikBuzz/actions/workflows/ci.yml/badge.svg)](https://github.com/Ganath-Avinash/KrikBuzz/actions/workflows/ci.yml)
+
 A real-time cricket match centre: live scoreboard, ball-by-ball feed with AI commentary, over-by-over predictions with a live leaderboard, fan chat with AI moderation, and "Ask the match".
 
 - **Live app:** https://krik-buzz-three.vercel.app (works in an incognito window, no login needed to watch)
@@ -136,6 +138,10 @@ Groq's free plan has low per-minute and per-day request limits. The simulator bo
 - **How is the AI stopped from inventing stats?** Commentary sees only the ball's own result and the player names, and a line with digits, other names or a contradicting outcome is thrown away. "Ask the match" works out an intent, runs SQL on the stored balls, and builds the answer text in code; the model may only reword it, and the reworded text is rejected if it holds a number that is not in the draft. Questions the data cannot answer get a fixed refusal.
 - **What breaks first at 100,000 fans?** One Node process holding every socket. The fix is several stateless hub instances behind a load balancer sharing balls over Redis pub/sub (built, see `REDIS_URL`). After that come reconnect storms against Postgres (cache the latest balls, cap the replay window), then the leaderboard and chat writes, then LLM limits. Details are in [ARCHITECTURE.md](ARCHITECTURE.md#what-breaks-first-at-100000-fans).
 
+## My role
+
+A solo project by [Ganath Avinash](https://github.com/Ganath-Avinash), built with Claude Code from a hackathon problem statement. I owned the plan, the pull requests, the deployment on Vercel and Render, and testing on a real phone. Claude Code wrote the code, as the log below says.
+
 ## AI usage log
 
 **Features (runtime LLM: Groq, `openai/gpt-oss-20b` for commentary and `openai/gpt-oss-120b` for moderation and Ask; all calls have hard 2.5 s timeouts and a non-LLM fallback)**
@@ -157,3 +163,7 @@ Groq's free plan has low per-minute and per-day request limits. The simulator bo
 - [x] README.md: setup, `.env.example`, test logins, feature status, AI usage log (this file)
 - [x] ARCHITECTURE.md: diagram, data model, trade-offs
 - [x] Required endpoints and message shapes kept exactly (see the API contract above; contract tests call them)
+
+## Licence
+
+[MIT](LICENSE)
